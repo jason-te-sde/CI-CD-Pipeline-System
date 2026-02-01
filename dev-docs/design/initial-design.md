@@ -34,4 +34,8 @@ There are four classes involved:
 
 ![verify subcommand classes](./images/verify-related-classes.drawio.svg)
 
+An InvalidPipelineConfig Exception will be thrown if a given yaml file is not valid.
+
+The message comes with the Exception will give detailed causes.
+
 ---
