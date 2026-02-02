@@ -72,9 +72,9 @@ public class VerifySubcommand implements Callable<Integer> {
           "Error: The file or directory " + "\"" + filePath + "\"" + " do not exist.");
       return 1;
     }
-    System.out.println("Verification results are as follow:");
+    System.out.println("Verification results are as follow:\n");
     for(String s:results){
-      System.out.println("- "+s);
+      System.out.println(s);
     }
     return 0;
   }

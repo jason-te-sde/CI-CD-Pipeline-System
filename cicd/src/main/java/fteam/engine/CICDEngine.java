@@ -8,6 +8,20 @@ public class CICDEngine {
   }
 
   public String getVerificationMsg() {
-    return "";
+    try {
+        config.build();
+    } catch (InvalidConfigException e) {
+      return e.getMessage();
+    }
+    return config.getName()+" -> This configuration file is valid.";
+  }
+
+  public boolean verifyConfig(){
+    try {
+        config.build();
+    } catch (InvalidConfigException e) {
+      return false;
+    }
+    return true;
   }
 }

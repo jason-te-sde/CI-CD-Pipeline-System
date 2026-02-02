@@ -21,4 +21,27 @@ public class PipelineConfig {
   public static PipelineConfig fromFile(File file) throws FileNotFoundException {
     return null;
   }
+
+  public Set<String> getStages() {
+    return stages;
+  }
+
+  public String getName() {
+    return name;
+  }
+
+  public String getDescription() {
+    return description;
+  }
+
+  public List<Job> getJobs() {
+    return jobs;
+  }
+
+  public List<Job> getExcutionSequence() {
+    return excutionSequence;
+  }
+
+  
+  
 }
