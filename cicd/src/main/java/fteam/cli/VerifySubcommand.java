@@ -1,0 +1,81 @@
+package fteam.cli;
+
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+
+import fteam.engine.CICDEngine;
+import fteam.engine.PipelineConfig;
+import picocli.CommandLine.Command;
+import picocli.CommandLine.Parameters;
+
+@Command(
+    name = "verify",
+    description = "Verify if a given cicd configuration file is valid",
+    mixinStandardHelpOptions = true)
+public class VerifySubcommand implements Callable<Integer> {
+
+  @Parameters(
+      index = "0",
+      description = "relative path to configuration files",
+      defaultValue = "",
+      paramLabel = "FILE")
+  String filePath;
+
+  @Override
+  public Integer call() {
+    List<String> results = new ArrayList<>();
+    if (filePath.isEmpty()) {
+      System.out.println(
+          "Warning: No configuration file or folder given, using default value"
+              + " \".pipeline/pipeline.yaml\".");
+      filePath = ".pipeline/pipeline.yaml";
+    }
+    Path path = Path.of(filePath);
+    if (Files.isDirectory(path)) {
+      File dir = path.toFile();
+      for (File file : dir.listFiles()) {
+        if (file.isFile()
+            && (file.getName().endsWith(".yaml") || file.getName().endsWith(".yml"))) {
+          try {
+            PipelineConfig config = PipelineConfig.fromFile(file);
+            CICDEngine engine = new CICDEngine(config);
+            results.add(engine.getVerificationMsg());
+          } catch (FileNotFoundException e) {
+            System.err.println("Error: Unable to open file " + "\"" + file.getName() + "\".");
+            return 1;
+          } catch (Exception e) {
+            System.err.println(e);
+            return 1;
+          }
+        }
+      }
+    } else if (Files.isRegularFile(path)) {
+      File file = path.toFile();
+      try {
+        PipelineConfig config = PipelineConfig.fromFile(file);
+        CICDEngine engine = new CICDEngine(config);
+        results.add(engine.getVerificationMsg());
+      } catch (FileNotFoundException e) {
+        System.err.println("Error: Unable to open file " + "\"" + file.getName() + "\".");
+        return 1;
+      } catch (Exception e) {
+        System.err.println(e);
+        return 1;
+      }
+    } else {
+      System.err.println(
+          "Error: The file or directory " + "\"" + filePath + "\"" + " do not exist.");
+      return 1;
+    }
+    System.out.println("Verification results are as follow:");
+    for(String s:results){
+      System.out.println("- "+s);
+    }
+    return 0;
+  }
+}

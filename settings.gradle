@@ -11,6 +11,5 @@ plugins {
 }
 
 rootProject.name = 'f-team'
-include('cli')
-include('cicd-engine')
-include('data-storage')
+include('cicd')
+

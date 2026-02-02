@@ -32,15 +32,17 @@ dependencies {
     // This dependency is used by the application.
     implementation libs.guava
 
-    implementation "io.github.joeysbase:time-duration:0.1.0"
+    // implementation "io.github.joeysbase:time-duration:0.1.0"
 
     // implementation "com.github.spotbugs:com.github.spotbugs.gradle.plugin:6.4.8"
 
     implementation 'info.picocli:picocli:4.7.7'
 
-    implementation 'com.google.code.gson:gson:2.13.2'
+    implementation 'org.yaml:snakeyaml:2.2'
 
-    implementation 'de.vandermeer:asciitable:0.3.2'
+    // implementation 'com.google.code.gson:gson:2.13.2'
+
+    // implementation 'de.vandermeer:asciitable:0.3.2'
 
     checkstyle "com.puppycrawl.tools:checkstyle:${checkstyle.toolVersion}"
 }
