@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ ! -d ".git" ]]; then
+  echo "cicd must be run from the root of a Git repository (missing .git/)." >&2
+  exit 2
+fi
+
+./gradlew -p app run --args="$*"
