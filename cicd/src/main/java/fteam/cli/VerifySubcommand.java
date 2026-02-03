@@ -44,13 +44,22 @@ public class VerifySubcommand implements Callable<Integer> {
           try {
             PipelineConfig config = PipelineConfig.fromFile(file);
             CICDEngine engine = new CICDEngine(config);
-            results.add(engine.getVerificationMsg());
+            StringBuilder sb=new StringBuilder();
+            sb.append(file.getPath()).append(": \n");
+            for(String msg:engine.getVerificationMsg()){
+              sb.append("\t- ").append(msg).append("\n");
+            }
+            results.add(sb.toString());
           } catch (FileNotFoundException e) {
-            System.err.println("Error: Unable to open file " + "\"" + file.getName() + "\".");
-            return 1;
+            StringBuilder sb=new StringBuilder();
+            sb.append(file.getPath()).append(": \n");
+            sb.append("Error: Unable to open file ").append("\"").append(file.getName()).append("\".");
+            results.add(sb.toString());
           } catch (Exception e) {
-            System.err.println(e);
-            return 1;
+            StringBuilder sb=new StringBuilder();
+            sb.append(file.getPath()).append(": \n");
+            sb.append(e);
+            results.add(sb.toString());
           }
         }
       }
@@ -59,20 +68,29 @@ public class VerifySubcommand implements Callable<Integer> {
       try {
         PipelineConfig config = PipelineConfig.fromFile(file);
         CICDEngine engine = new CICDEngine(config);
-        results.add(engine.getVerificationMsg());
+        StringBuilder sb=new StringBuilder();
+        sb.append(file.getPath()).append(": ");
+            for(String msg:engine.getVerificationMsg()){
+              sb.append("\t- ").append(msg).append("\n");
+            }
+            results.add(sb.toString());
       } catch (FileNotFoundException e) {
-        System.err.println("Error: Unable to open file " + "\"" + file.getName() + "\".");
-        return 1;
+        StringBuilder sb=new StringBuilder();
+        sb.append(file.getPath()).append(": \n");
+        sb.append("Error: Unable to open file ").append("\"").append(file.getName()).append("\".");
+        results.add(sb.toString());
       } catch (Exception e) {
-        System.err.println(e);
-        return 1;
+        StringBuilder sb=new StringBuilder();
+        sb.append(file.getPath()).append(": \n");
+        sb.append(e);
+        results.add(sb.toString());
       }
     } else {
       System.err.println(
           "Error: The file or directory " + "\"" + filePath + "\"" + " do not exist.");
       return 1;
     }
-    System.out.println("Verification results are as follow:\n");
+    System.out.println("Verification results are as follow:\n\n");
     for(String s:results){
       System.out.println(s);
     }

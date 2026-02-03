@@ -1,5 +1,8 @@
 package fteam.engine;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class CICDEngine {
   private PipelineConfig config;
 
@@ -7,21 +10,15 @@ public class CICDEngine {
     this.config = config;
   }
 
-  public String getVerificationMsg() {
-    try {
-        config.build();
-    } catch (InvalidConfigException e) {
-      return e.getMessage();
+  public List<String> getVerificationMsg() {
+    List<String> messages=this.config.getVerificationMsg();
+    if(messages.isEmpty()){
+      return new ArrayList<>(List.of("This is a valid configuration."));
     }
-    return config.getName()+" -> This configuration file is valid.";
+    return messages;
   }
 
   public boolean verifyConfig(){
-    try {
-        config.build();
-    } catch (InvalidConfigException e) {
-      return false;
-    }
-    return true;
+    return this.config.isvalidConfig();
   }
 }
