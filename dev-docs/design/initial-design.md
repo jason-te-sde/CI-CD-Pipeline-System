@@ -13,29 +13,45 @@ The interaction between the engine and different data storage should rely on dif
 
 ---
 # Component Design
-## *cicd* Command
-cicd command handle high level options that applied to each subcommand
-- verify
-- dryrun
-- run
-- report
-
----
-### *verify* Subcommand
-A user call verify subcommand and pass a configuration file path. The verify subcommand instantiates cicd engine and calls its verifyConfig method. Inside the verifyConfig method, a PipelineConfig class is instantiated and the verify method is called to validate the given yaml configuration file.
+## Cli client
+### verify
+Verify workflow: 
+- A user call verify subcommand and pass a configuration file path. 
+- The verify subcommand read the file into string and pass it to the server agent. 
+- The agent distribute a worker request and the file string to a server. 
+- A WorkerManager inside the server creates a VerifyWorker and monitors its status. 
+- Return work results (messages) to the client and write to the DB when the work is done.
 
 ![verify workflow](./images/verify-workflow.drawio.svg)
 
-There are four classes involved: 
-- cicd command 
-- verify subcommand
-- pipeline config 
-- cicd engine
+![sequence diagram](./images/verify-sequence-diagram.drawio.svg)
+
+
+
+There are classes involved: 
 
 ![verify subcommand classes](./images/verify-related-classes.drawio.svg)
 
-An InvalidPipelineConfig Exception will be thrown if a given yaml file is not valid.
+### dryrun
+Dryrun workflow:
+- A user call dry subcommand and pass a configuration file path. 
+- The verify subcommand read the file into string and pass it to the server agent. 
+- The agent distribute a worker request and the file string to a server. 
+- A WorkerManager inside the server creates a VerifyWorker and monitors its status. 
+- Return work results (messages) to the client and write to the DB when the work is done.
 
-The message comes with the Exception will give detailed causes.
+![verify workflow](./images/dryrun-workflow.drawio.svg)
+
+![sequence diagram](./images/dryrun-sequence-diagram.drawio.svg)
+
+
+
+There are classes involved: 
+
+![verify subcommand classes](./images/dryrun-related-classes.drawio.svg)
 
 ---
+
+## Server agent
+
+## Database
