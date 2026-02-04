@@ -29,19 +29,20 @@ class Job {
     Object scriptObj = jobMap.get("script");
     List<String> script = new ArrayList<>();
 
-    if (scriptObj instanceof String) {
-      script.add((String) scriptObj);
-    } else if (scriptObj instanceof List<?>) {
-      for (Object o : (List<?>) scriptObj) {
-        script.add((String) o);
+      switch (scriptObj) {
+          case String string -> script.add(string);
+          case List<?> list -> {
+              for (Object o : list) {
+                  script.add((String) o);
+              }
+          }     default -> {
+          }
       }
-    }
-
     // needs: optional
     List<String> needs = new ArrayList<>();
     Object needsObj = jobMap.get("needs");
-    if (needsObj instanceof List<?>) {
-      for (Object o : (List<?>) needsObj) {
+    if (needsObj instanceof List<?> list) {
+      for (Object o : list) {
         needs.add((String) o);
       }
     }
