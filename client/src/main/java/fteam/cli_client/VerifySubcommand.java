@@ -1,15 +1,13 @@
-package fteam.cli;
+package fteam.cli_client;
 
 import java.io.File;
-import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 
-import fteam.engine.CICDEngine;
-import fteam.engine.PipelineConfig;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Parameters;
 
@@ -42,15 +40,16 @@ public class VerifySubcommand implements Callable<Integer> {
         if (file.isFile()
             && (file.getName().endsWith(".yaml") || file.getName().endsWith(".yml"))) {
           try {
-            PipelineConfig config = PipelineConfig.fromFile(file);
-            CICDEngine engine = new CICDEngine(config);
+            String content=Files.readString(file.toPath());
+            System.out.println("Verifying "+file.getName()+" .\n");
+            RequestAgent.requestVerifyWorker(content);
             StringBuilder sb=new StringBuilder();
             sb.append(file.getPath()).append(": \n");
-            for(String msg:engine.getVerificationMsg()){
+            for(String msg:RequestAgent.MESSAGES){
               sb.append("\t- ").append(msg).append("\n");
             }
             results.add(sb.toString());
-          } catch (FileNotFoundException e) {
+          } catch (IOException e) {
             StringBuilder sb=new StringBuilder();
             sb.append(file.getPath()).append(": \n");
             sb.append("Error: Unable to open file ").append("\"").append(file.getName()).append("\".");
@@ -66,15 +65,16 @@ public class VerifySubcommand implements Callable<Integer> {
     } else if (Files.isRegularFile(path)) {
       File file = path.toFile();
       try {
-        PipelineConfig config = PipelineConfig.fromFile(file);
-        CICDEngine engine = new CICDEngine(config);
+        String content=Files.readString(file.toPath());
+        System.out.println("Verifying "+file.getName()+" .\n");
+        RequestAgent.requestVerifyWorker(content);
         StringBuilder sb=new StringBuilder();
         sb.append(file.getPath()).append(": ");
-            for(String msg:engine.getVerificationMsg()){
+            for(String msg:RequestAgent.MESSAGES){
               sb.append("\t- ").append(msg).append("\n");
             }
             results.add(sb.toString());
-      } catch (FileNotFoundException e) {
+      } catch (IOException e) {
         StringBuilder sb=new StringBuilder();
         sb.append(file.getPath()).append(": \n");
         sb.append("Error: Unable to open file ").append("\"").append(file.getName()).append("\".");

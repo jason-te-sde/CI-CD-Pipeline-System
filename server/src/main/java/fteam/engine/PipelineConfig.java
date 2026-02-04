@@ -17,8 +17,8 @@ public class PipelineConfig {
   private String name;
   private String description;
   private List<Job> jobs;
-  private List<Job> excutionSequence=new ArrayList<>();
-  private List<String> messages=new ArrayList<>();
+  private final List<Job> excutionSequence=new ArrayList<>();
+  private final List<String> messages=new ArrayList<>();
   private boolean isValid;
   private enum State {
     VISITING, VISITED
@@ -67,7 +67,6 @@ public class PipelineConfig {
 
 
   private void buildJobGraph(){
-    // TODO:
     Map<String, Job> jobMap = new HashMap<>();
     Map<String, State> state = new HashMap<>();
     for (Job job : jobs) {
@@ -125,7 +124,6 @@ public class PipelineConfig {
   }
 
   public static PipelineConfig fromFile(File file) throws FileNotFoundException {
-    // TODO:
     Yaml yaml = new Yaml();
     Map<String, Object> root = yaml.load(new FileInputStream(file));
     Map<String, Object> pipeline = (Map<String, Object>) root.get("pipeline");

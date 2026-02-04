@@ -1,4 +1,4 @@
-package fteam.cli;
+package fteam.cli_client;
 
 import java.util.concurrent.Callable;
 
