@@ -39,23 +39,22 @@ public class VerifySubcommand implements Callable<Integer> {
       for (File file : dir.listFiles()) {
         if (file.isFile()
             && (file.getName().endsWith(".yaml") || file.getName().endsWith(".yml"))) {
+          StringBuilder sb=new StringBuilder();
+          sb.append(file.getPath()).append(": \n");
           try {
             String content=Files.readString(file.toPath());
             System.out.println("Verifying "+file.getName()+" .\n");
             RequestAgent.requestVerifyWorker(content);
-            StringBuilder sb=new StringBuilder();
-            sb.append(file.getPath()).append(": \n");
+            
             for(String msg:RequestAgent.MESSAGES){
               sb.append("\t- ").append(msg).append("\n");
             }
             results.add(sb.toString());
           } catch (IOException e) {
-            StringBuilder sb=new StringBuilder();
             sb.append(file.getPath()).append(": \n");
             sb.append("Error: Unable to open file ").append("\"").append(file.getName()).append("\".");
             results.add(sb.toString());
           } catch (Exception e) {
-            StringBuilder sb=new StringBuilder();
             sb.append(file.getPath()).append(": \n");
             sb.append(e);
             results.add(sb.toString());
@@ -64,23 +63,22 @@ public class VerifySubcommand implements Callable<Integer> {
       }
     } else if (Files.isRegularFile(path)) {
       File file = path.toFile();
+      StringBuilder sb=new StringBuilder();
+      sb.append(file.getPath()).append(": \n");
       try {
         String content=Files.readString(file.toPath());
         System.out.println("Verifying "+file.getName()+" .\n");
         RequestAgent.requestVerifyWorker(content);
-        StringBuilder sb=new StringBuilder();
-        sb.append(file.getPath()).append(": ");
+        
             for(String msg:RequestAgent.MESSAGES){
               sb.append("\t- ").append(msg).append("\n");
             }
             results.add(sb.toString());
       } catch (IOException e) {
-        StringBuilder sb=new StringBuilder();
         sb.append(file.getPath()).append(": \n");
         sb.append("Error: Unable to open file ").append("\"").append(file.getName()).append("\".");
         results.add(sb.toString());
       } catch (Exception e) {
-        StringBuilder sb=new StringBuilder();
         sb.append(file.getPath()).append(": \n");
         sb.append(e);
         results.add(sb.toString());
