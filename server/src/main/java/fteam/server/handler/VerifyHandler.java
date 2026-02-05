@@ -1,10 +1,11 @@
 package fteam.server.handler;
 
+import java.io.IOException;
+
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
+
 import fteam.engine.PipelineConfig;
-import java.io.File;
-import java.io.IOException;
 
 public class VerifyHandler implements HttpHandler {
 
@@ -14,7 +15,8 @@ public class VerifyHandler implements HttpHandler {
     String query = exchange.getRequestURI().getQuery(); // file=xxx
     String file = query.split("=")[1];
 
-    PipelineConfig cfg = PipelineConfig.fromFile(new File(file));
+
+    PipelineConfig cfg = PipelineConfig.fromFileContent(file);
 
     String resp =
         "{ \"valid\": " + cfg.isvalidConfig() +

@@ -1,8 +1,5 @@
 package fteam.engine;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -140,58 +137,58 @@ public class PipelineConfig {
     return null;
   }
 
-  public static PipelineConfig fromFile(File file) throws FileNotFoundException {
+  public static PipelineConfig fromFileContent(String content){
     Yaml yaml = new Yaml();
     Object loaded;
 
-    try (FileInputStream in = new FileInputStream(file)) {
-      loaded = yaml.load(in);
+    try {
+      loaded = yaml.load(content);
     } catch (Exception e) {
-      return bad(file, "invalid YAML: " + e.getMessage());
+      return bad("invalid YAML: " + e.getMessage());
     }
 
     if (loaded == null) {
-      return bad(file, "empty YAML file (no content)");
+      return bad("empty YAML file (no content)");
     }
 
     Map<String, Object> root = asMap(loaded);
     if (root == null) {
-      return bad(file, "top-level YAML must be a mapping (key-value pairs), not a list/value");
+      return bad("top-level YAML must be a mapping (key-value pairs), not a list/value");
     }
 
     // ---- pipeline ----
     Map<String, Object> pipeline = asMap(root.get("pipeline"));
     if (pipeline == null) {
-      return bad(file, "missing required `pipeline` section");
+      return bad("missing required `pipeline` section");
     }
 
     Object nameObj = pipeline.get("name");
     if (!(nameObj instanceof String) || ((String) nameObj).isBlank()) {
-      return bad(file, "missing or invalid `pipeline.name` (expected non-empty String)");
+      return bad("missing or invalid `pipeline.name` (expected non-empty String)");
     }
     String name = (String) nameObj;
 
     Object descObj = pipeline.get("description");
     if (descObj != null && !(descObj instanceof String)) {
-      return bad(file, "invalid `pipeline.description` (expected String)");
+      return bad("invalid `pipeline.description` (expected String)");
     }
     String description = (descObj == null) ? null : (String) descObj;
 
     // ---- stages ----
     Object stagesObj = root.get("stages");
     if (stagesObj == null) {
-      return bad(file, "missing required `stages` (expected list of stage names)");
+      return bad("missing required `stages` (expected list of stage names)");
     }
 
     List<Object> stagesRaw = asList(stagesObj);
     if (stagesRaw == null || stagesRaw.isEmpty()) {
-      return bad(file, "`stages` must be a non-empty list of Strings");
+      return bad("`stages` must be a non-empty list of Strings");
     }
 
     List<String> stagesList = new ArrayList<>();
     for (Object s : stagesRaw) {
       if (!(s instanceof String) || ((String) s).isBlank()) {
-        return bad(file, "invalid stage name in `stages` (expected non-empty String)");
+        return bad("invalid stage name in `stages` (expected non-empty String)");
       }
       stagesList.add((String) s);
     }
@@ -205,7 +202,7 @@ public class PipelineConfig {
       if (key.equals("pipeline") || key.equals("stages")) continue;
 
       if (!(entry.getValue() instanceof Map)) {
-        return bad(file, "job `" + key + "` must be a mapping with keys: stage/image/script/needs");
+        return bad("job `" + key + "` must be a mapping with keys: stage/image/script/needs");
       }
       @SuppressWarnings("unchecked")
       Map<String, Object> jobMap = (Map<String, Object>) entry.getValue();
@@ -213,7 +210,7 @@ public class PipelineConfig {
       try {
         jobs.add(Job.fromYaml(key, jobMap));
       } catch (IllegalArgumentException ex) {
-        return bad(file, "job `" + key + "`: " + ex.getMessage());
+        return bad("job `" + key + "`: " + ex.getMessage());
       }
     }
 
@@ -222,7 +219,7 @@ public class PipelineConfig {
     return config;
   }
 
-  private static PipelineConfig bad(File file, String msg) {
+  private static PipelineConfig bad(String msg) {
     PipelineConfig pc = new PipelineConfig(new HashSet<>(), null, null, new ArrayList<>());
     pc.isValid = false;
     pc.messages.add(msg);

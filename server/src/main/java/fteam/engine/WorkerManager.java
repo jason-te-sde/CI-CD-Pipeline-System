@@ -18,7 +18,11 @@ public class WorkerManager {
     }
 
     public static boolean getWorkerStatus(int id){
-        return WORKERS.get(id).isWorkDone();
+        boolean isDone=WORKERS.get(id).isWorkDone();
+        if(isDone){
+            WORKERS.remove(id);
+        }
+        return isDone;
     }
 
     public static List<String> getWorkerMessages(int id){

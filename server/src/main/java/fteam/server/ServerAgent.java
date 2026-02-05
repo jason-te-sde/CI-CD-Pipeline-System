@@ -1,8 +1,10 @@
 package fteam.server;
 
-import com.sun.net.httpserver.HttpServer;
-import fteam.server.handler.VerifyHandler;
 import java.net.InetSocketAddress;
+
+import com.sun.net.httpserver.HttpServer;
+
+import fteam.server.handler.VerifyHandler;
 
 public class ServerAgent {
   public void start() throws Exception {
