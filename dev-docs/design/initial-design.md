@@ -22,15 +22,15 @@ Verify workflow:
 - A WorkerManager inside the server creates a VerifyWorker and monitors its status. 
 - Return work results (messages) to the client and write to the DB when the work is done.
 
-![verify workflow](./images/verify-workflow.drawio.svg)
+![verify workflow](./images/verify/verify-workflow.drawio.svg)
 
-![sequence diagram](./images/verify-sequence-diagram.drawio.svg)
+![sequence diagram](./images/verify/verify-sequence-diagram.drawio.svg)
 
 
 
 There are classes involved: 
 
-![verify subcommand classes](./images/verify-related-classes.drawio.svg)
+![verify subcommand classes](./images/verify/verify-related-classes.drawio.svg)
 
 ### dryrun
 Dryrun workflow:
@@ -40,15 +40,51 @@ Dryrun workflow:
 - A WorkerManager inside the server creates a VerifyWorker and monitors its status. 
 - Return work results (messages) to the client and write to the DB when the work is done.
 
-![verify workflow](./images/dryrun-workflow.drawio.svg)
+![verify workflow](./images/dryrun/dryrun-workflow.drawio.svg)
 
-![sequence diagram](./images/dryrun-sequence-diagram.drawio.svg)
+![sequence diagram](./images/dryrun/dryrun-sequence-diagram.drawio.svg)
 
 
 
 There are classes involved: 
 
-![verify subcommand classes](./images/dryrun-related-classes.drawio.svg)
+![verify subcommand classes](./images/dryrun/dryrun-related-classes.drawio.svg)
+
+### run
+Dryrun workflow:
+- A user call dry subcommand and pass a configuration file path. 
+- The verify subcommand read the file into string and pass it to the server agent. 
+- The agent distribute a worker request and the file string to a server. 
+- A WorkerManager inside the server creates a VerifyWorker and monitors its status. 
+- Return work results (messages) to the client and write to the DB when the work is done.
+
+![verify workflow](./images/run/run-workflow.drawio.svg)
+
+![sequence diagram](./images/run/run-sequence-diagram.drawio.svg)
+
+
+
+There are classes involved: 
+
+![verify subcommand classes](./images/run/run-related-classes.drawio.svg)
+
+### report
+Dryrun workflow:
+- A user call dry subcommand and pass a configuration file path. 
+- The verify subcommand read the file into string and pass it to the server agent. 
+- The agent distribute a worker request and the file string to a server. 
+- A WorkerManager inside the server creates a VerifyWorker and monitors its status. 
+- Return work results (messages) to the client and write to the DB when the work is done.
+
+![verify workflow](./images/report/report-workflow.drawio.svg)
+
+![sequence diagram](./images/report/report-sequence-diagram.drawio.svg)
+
+
+
+There are classes involved: 
+
+![verify subcommand classes](./images/report/report-related-classes.drawio.svg)
 
 ---
 
