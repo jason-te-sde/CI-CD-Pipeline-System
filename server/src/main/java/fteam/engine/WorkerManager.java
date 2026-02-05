@@ -17,6 +17,11 @@ public class WorkerManager {
         return id;
     }
 
+    public static int getDryrunWorker(String content){
+        // TODO: 
+        return 0;
+    }
+
     public static boolean getWorkerStatus(int id){
         boolean isDone=WORKERS.get(id).isWorkDone();
         if(isDone){
