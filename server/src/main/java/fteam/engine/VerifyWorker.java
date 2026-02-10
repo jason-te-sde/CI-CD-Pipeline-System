@@ -28,7 +28,7 @@ public class VerifyWorker extends Worker{
 
     @Override
     public void run(){
-        PipelineConfig config=PipelineConfig.fromFileContent(ConfigurationString);
+        PipelineConfig config=PipelineConfig.fromFile(ConfigurationString);
         for(String s:config.getVerificationMsg()){
             addMessage(s);
         }
