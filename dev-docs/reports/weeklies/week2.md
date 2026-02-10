@@ -15,10 +15,10 @@
 | [Issue #19: Cli client provide dryrun feature](https://github.com/CS7580-SEA-SP26/f-team/issues/19)                                     | M      | joeysbase | 
 | [Issue #21: DryrunSubcommand class for processing user dryrun requirements](https://github.com/CS7580-SEA-SP26/f-team/issues/21)        | S      | joeysbase | 
 | [Issue #22: An api provided by RequestAgent to get dryrun results from the server](https://github.com/CS7580-SEA-SP26/f-team/issues/22) | S      | joeysbase | 
-| [Issue #23: DryrunWorker class for performing dryrun relevant tasks](https://github.com/CS7580-SEA-SP26/f-team/issues/23)               | M      | oooolky   |
+| [Issue #23: DryrunWorker class for performing dryrun relevant tasks](https://github.com/CS7580-SEA-SP26/f-team/issues/23)               | S      | oooolky   |
 | [Issue #24: An api in the WorkerManager to get a DryrunWorker](https://github.com/CS7580-SEA-SP26/f-team/issues/24)                     | S      | oooolky   | 
 | [Issue #25: An api in PipelineConfig to get a list of jobs in execution order](https://github.com/CS7580-SEA-SP26/f-team/issues/25)     | M      | oooolky   |
-| [Issue #20: Implement server side logic for the dryrun feature](https://github.com/CS7580-SEA-SP26/f-team/issues/20)                    | S      | oooolky   |
+| [Issue #20: Implement server side logic for the dryrun feature](https://github.com/CS7580-SEA-SP26/f-team/issues/20)                    | M      | oooolky   |
 
 # Carry over tasks
 
