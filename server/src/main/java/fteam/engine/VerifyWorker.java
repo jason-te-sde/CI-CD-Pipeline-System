@@ -5,15 +5,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 public class VerifyWorker extends Worker{
-    private String ConfigurationString;
+    private final String ConfigurationString;
 
     private VerifyWorker(String configStr){
         this.ConfigurationString=configStr;
-    }
-
-    private boolean verifyYaml(){
-        boolean isValid=true;
-        return isValid;
     }
 
     public static VerifyWorker fromFile(String path){
@@ -33,7 +28,10 @@ public class VerifyWorker extends Worker{
 
     @Override
     public void run(){
-        
+        PipelineConfig config=PipelineConfig.fromFile(ConfigurationString);
+        for(String s:config.getVerificationMsg()){
+            addMessage(s);
+        }
         setWorkDone();
     }
     

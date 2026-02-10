@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-class Job {
+public class Job {
 
   private String name;
   private String stage;

@@ -11,6 +11,5 @@ plugins {
 }
 
 rootProject.name = 'f-team'
-include('client')
-include('server')
+include('client', 'server')
 

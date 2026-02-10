@@ -1,0 +1,30 @@
+pipeline:
+  name: demo-pipeline
+  description: simple ordered dryrun example
+
+stages:
+  - build
+  - test
+  - deploy
+
+compile:
+  stage: build
+  image: alpine
+  script: echo "compile source"
+
+unit-test:
+  stage: test
+  image: alpine
+  script: echo "run unit tests"
+
+integration-test:
+  stage: test
+  needs:
+    - unit-test
+  image: alpine
+  script: echo "run integration tests"
+
+deploy-prod:
+  stage: deploy
+  image: alpine
+  script: echo "deploy to production"

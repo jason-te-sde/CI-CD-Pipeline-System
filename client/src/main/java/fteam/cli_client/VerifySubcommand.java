@@ -92,6 +92,9 @@ public class VerifySubcommand implements Callable<Integer> {
     for(String s:results){
       System.out.println(s);
     }
+    if(RequestAgent.MESSAGES.isEmpty()){
+      System.out.println("OK: pipeline configuration is valid.");
+    }
     return 0;
   }
 }
