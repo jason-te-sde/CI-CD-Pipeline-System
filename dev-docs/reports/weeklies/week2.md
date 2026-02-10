@@ -73,7 +73,7 @@ We lacked a fixed, recurring weekly meeting to align on upcoming tasks. Conseque
 
 - [Issue #10: Redeisgn to support RESTful server and multi-threading](https://github.com/CS7580-SEA-SP26/f-team/issues/10)
 - [Documentation of the design updates](https://github.com/CS7580-SEA-SP26/f-team/blob/dev/dev-docs/design/initial-design.md)
-
+- [Docuementation of the alternative designs and why we choose the current design](https://github.com/CS7580-SEA-SP26/f-team/blob/dev/dev-docs/design/alternative-designs.md)
 
 > | Task | Points|
 > | --- | --- | 
