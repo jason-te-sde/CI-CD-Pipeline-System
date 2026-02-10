@@ -1,0 +1,55 @@
+pipeline:
+  name: big-cycle-demo
+  description: Example pipeline with multiple jobs and a dependency cycle
+
+stages:
+  - build
+  - test
+  - deploy
+
+compile:
+  stage: build
+  image: alpine
+  needs: [compile-again]
+  script: echo "compile"
+
+lint:
+  stage: test
+  image: alpine
+  script: echo "lint"
+
+unit-tests:
+  stage: deploy
+  image: alpine
+  needs: [notify]
+  script: echo "unit tests"
+
+integration-tests:
+  stage: deploy
+  image: alpine
+  needs: [unit-tests]
+  script: echo "integration tests"
+
+package:
+  stage: deploy
+  image: alpine
+  needs: [integration-tests]
+  script: echo "package"
+
+publish:
+  stage: deploy
+  image: alpine
+  needs: [package]
+  script: echo "publish"
+
+notify:
+  stage: deploy
+  image: alpine
+  needs: [publish]
+  script: echo "notify"
+
+compile-again:
+  stage: build
+  image: alpine
+  script: echo "compile again"
+

@@ -16,7 +16,7 @@ public class VerifyHandler implements HttpHandler {
     String file = query.split("=")[1];
 
 
-    PipelineConfig cfg = PipelineConfig.fromFileContent(file);
+    PipelineConfig cfg = PipelineConfig.fromFile(file);
 
     String resp =
         "{ \"valid\": " + cfg.isvalidConfig() +
