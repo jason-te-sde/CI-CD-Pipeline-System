@@ -31,10 +31,17 @@ public class WorkerManager {
         return id;
     }
 
-    public int getDryrunWorker(String content){
-        return 0;
-    }
+    public int getDryrunWorker(String content) {
+      Worker dryrunWorker = DryrunWorker.fromFileString(content);
+      WorkerMonitor monitor = new WorkerMonitor();
+      dryrunWorker.setMessages(monitor.messages);
+      dryrunWorker.setStatus(monitor.status);
 
+      Integer id = (dryrunWorker.toString() + java.time.Instant.now()).hashCode();
+      workers.put(id, monitor);
+      warmPool.submit(dryrunWorker);
+      return id;
+    }
 
     public boolean getWorkerStatus(int id){
         boolean isDone=workers.get(id).status.get();
