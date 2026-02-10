@@ -11,19 +11,23 @@ public class RequestAgent {
     public static final List<String> MESSAGES=new ArrayList<>();
 
     public static void requestVerifyWorker(String content){
-        int id=WorkerManager.getVerifyWorker(content);
-        while(!WorkerManager.getWorkerStatus(id)){
+        WorkerManager manager=new WorkerManager();
+        int id=manager.getVerifyWorker(content);
+        while(!manager.getWorkerStatus(id)){
             // TODO: add something for the waiting
         }
-        setMessages(WorkerManager.getWorkerMessages(id));
+        setMessages(manager.getWorkerMessages(id));
+        manager.removeWorker(id);
     }
 
     public static void requestDryrunWorker(String content){
-        int id=WorkerManager.getDryrunWorker(content);
-        while(!WorkerManager.getWorkerStatus(id)){
+        WorkerManager manager=new WorkerManager();
+        int id=manager.getDryrunWorker(content);
+        while(!manager.getWorkerStatus(id)){
             // TODO: add something for the waiting
         }
-        setMessages(WorkerManager.getWorkerMessages(id));
+        setMessages(manager.getWorkerMessages(id));
+        manager.removeWorker(id);
     }
 
     private static void setMessages(List<String> messages){

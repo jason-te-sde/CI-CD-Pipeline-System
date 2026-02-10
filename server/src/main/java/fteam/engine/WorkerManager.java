@@ -1,36 +1,51 @@
 package fteam.engine;
 
 import java.time.Instant;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class WorkerManager {
-    private final static Map<Integer, Worker> WORKERS=new HashMap<>();
+    private final Map<Integer, WorkerMonitor> workers=new ConcurrentHashMap<>();
+    private final ExecutorService warmPool =
+            Executors.newFixedThreadPool(64);
 
-    public static int getVerifyWorker(String content){
+    public class WorkerMonitor{
+        public final AtomicBoolean status=new AtomicBoolean(false);
+        public final List<String> messages=new CopyOnWriteArrayList<>();
         
+    }
+
+    public int getVerifyWorker(String content){
         Worker verifyWorker=VerifyWorker.fromFileString(content);
+        WorkerMonitor monitor=new WorkerMonitor();
+        verifyWorker.setMessages(monitor.messages);
+        verifyWorker.setStatus(monitor.status);
         Integer id=(verifyWorker.toString()+Instant.now().toString()).hashCode();
-        new Thread(verifyWorker).start();
-        WORKERS.put(id, verifyWorker);
+        workers.put(id, monitor);
+        warmPool.submit(verifyWorker);
         return id;
     }
 
-    public static int getDryrunWorker(String content){
+    public int getDryrunWorker(String content){
         // TODO: 
         return 0;
     }
 
-    public static boolean getWorkerStatus(int id){
-        boolean isDone=WORKERS.get(id).isWorkDone();
-        if(isDone){
-            WORKERS.remove(id);
-        }
+    public boolean getWorkerStatus(int id){
+        boolean isDone=workers.get(id).status.get();
         return isDone;
     }
 
-    public static List<String> getWorkerMessages(int id){
-        return WORKERS.get(id).getMessages();
+    public List<String> getWorkerMessages(int id){
+        return workers.get(id).messages;
+    }
+
+    public void removeWorker(int id){
+        workers.remove(id);
     }
 }
