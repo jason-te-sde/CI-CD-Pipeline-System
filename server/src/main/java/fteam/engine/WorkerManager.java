@@ -10,49 +10,51 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class WorkerManager {
-    private final Map<Integer, WorkerMonitor> workers=new ConcurrentHashMap<>();
-    private final ExecutorService warmPool =
-            Executors.newFixedThreadPool(64);
+  private final Map<Integer, WorkerMonitor> workers = new ConcurrentHashMap<>();
+  private final ExecutorService warmPool = Executors.newFixedThreadPool(64);
 
-    public class WorkerMonitor{
-        public final AtomicBoolean status=new AtomicBoolean(false);
-        public final List<String> messages=new CopyOnWriteArrayList<>();
-        
-    }
+  public class WorkerMonitor {
+    public final AtomicBoolean status = new AtomicBoolean(false);
+    public final List<String> messages = new CopyOnWriteArrayList<>();
+  }
 
-    public int getVerifyWorker(String content){
-        Worker verifyWorker=VerifyWorker.fromFileString(content);
-        WorkerMonitor monitor=new WorkerMonitor();
-        verifyWorker.setMessages(monitor.messages);
-        verifyWorker.setStatus(monitor.status);
-        Integer id=(verifyWorker.toString()+Instant.now().toString()).hashCode();
-        workers.put(id, monitor);
-        warmPool.submit(verifyWorker);
-        return id;
-    }
+  public int getVerifyWorker(String content) {
+    Worker verifyWorker = VerifyWorker.fromFileString(content);
+    WorkerMonitor monitor = new WorkerMonitor();
+    verifyWorker.setMessages(monitor.messages);
+    verifyWorker.setStatus(monitor.status);
+    Integer id = (verifyWorker.toString() + Instant.now().toString()).hashCode();
+    workers.put(id, monitor);
+    warmPool.submit(verifyWorker);
+    return id;
+  }
 
-    public int getDryrunWorker(String content) {
-      Worker dryrunWorker = DryrunWorker.fromFileString(content);
-      WorkerMonitor monitor = new WorkerMonitor();
-      dryrunWorker.setMessages(monitor.messages);
-      dryrunWorker.setStatus(monitor.status);
+  public int getDryrunWorker(String content) {
+    Worker dryrunWorker = DryrunWorker.fromFileString(content);
+    WorkerMonitor monitor = new WorkerMonitor();
+    dryrunWorker.setMessages(monitor.messages);
+    dryrunWorker.setStatus(monitor.status);
 
-      Integer id = (dryrunWorker.toString() + java.time.Instant.now()).hashCode();
-      workers.put(id, monitor);
-      warmPool.submit(dryrunWorker);
-      return id;
-    }
+    Integer id = (dryrunWorker.toString() + java.time.Instant.now()).hashCode();
+    workers.put(id, monitor);
+    warmPool.submit(dryrunWorker);
+    return id;
+  }
 
-    public boolean getWorkerStatus(int id){
-        boolean isDone=workers.get(id).status.get();
-        return isDone;
-    }
+  public int getRunWorker(String content, String commit, String branch) {
+    return 0;
+  }
 
-    public List<String> getWorkerMessages(int id){
-        return workers.get(id).messages;
-    }
+  public boolean getWorkerStatus(int id) {
+    boolean isDone = workers.get(id).status.get();
+    return isDone;
+  }
 
-    public void removeWorker(int id){
-        workers.remove(id);
-    }
+  public List<String> getWorkerMessages(int id) {
+    return workers.get(id).messages;
+  }
+
+  public void removeWorker(int id) {
+    workers.remove(id);
+  }
 }
