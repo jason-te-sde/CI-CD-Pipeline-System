@@ -30,6 +30,10 @@ public class RequestAgent {
         manager.removeWorker(id);
     }
 
+    public static void requestRunWorker(String content, String branch, String commit){
+        
+    }
+
     private static void setMessages(List<String> messages){
         MESSAGES.addAll(messages);
     }
