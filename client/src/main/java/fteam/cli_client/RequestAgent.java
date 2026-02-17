@@ -28,7 +28,7 @@ public class RequestAgent {
 
   public static void requestRunWorker(String content, String branch, String commit) {
     WorkerManager manager = new WorkerManager();
-    int id = manager.getRunWorker(content, commit, branch);
+    int id = manager.getRunWorker(content, ".", commit, branch);
     while (!manager.getWorkerStatus(id)) {}
 
     setMessages(manager.getWorkerMessages(id));
