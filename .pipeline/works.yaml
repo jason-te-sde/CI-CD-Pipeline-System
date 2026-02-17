@@ -1,0 +1,27 @@
+pipeline:
+  name: sample-pipeline
+
+stages:
+  - build
+  - test
+  - package
+
+compile:
+  stage: build
+  script:
+    - ./gradlew classes
+
+unit-test:
+  stage: test
+  script:
+    - ./gradlew test
+
+integration-test:
+  stage: test
+  script:
+    - echo "integration ok"
+
+package-app:
+  stage: package
+  script:
+    - ./gradlew :client:jar

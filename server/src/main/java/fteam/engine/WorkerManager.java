@@ -1,5 +1,6 @@
 package fteam.engine;
 
+import java.io.File;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -42,8 +43,19 @@ public class WorkerManager {
   }
 
   public int getRunWorker(String content, String commit, String branch) {
-    return 0;
+    Worker runWorker = RunWorker.fromFileString(content, new File(".")); // 先默认当前目录
+
+    WorkerMonitor monitor = new WorkerMonitor();
+    runWorker.setMessages(monitor.messages);
+    runWorker.setStatus(monitor.status);
+
+    Integer id = (runWorker.toString() + java.time.Instant.now()).hashCode();
+    workers.put(id, monitor);
+
+    warmPool.submit(runWorker);
+    return id;
   }
+
 
   public boolean getWorkerStatus(int id) {
     boolean isDone = workers.get(id).status.get();

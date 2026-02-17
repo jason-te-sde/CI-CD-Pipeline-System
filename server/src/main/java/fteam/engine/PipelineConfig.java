@@ -25,6 +25,8 @@ public class PipelineConfig {
   private File currentFile;
   private Map<String, Mark> needsMarkByJob = new HashMap<>();
   private List<String> stagesInOrder = new ArrayList<>();
+  private Map<String, Mark> stageMarkByJob = new HashMap<>();
+  private Map<String, Map<String, Mark>> needsItemMarkByJob = new HashMap<>();
   private enum State {
     VISITING, VISITED
   }
@@ -58,7 +60,9 @@ public class PipelineConfig {
       }
 
       if (!stages.contains(job.getStage())) {
-        messages.add("job " + job.getName() +
+        Mark m = stageMarkByJob.get(job.getName());
+        messages.add(line(m) + ":" + col(m) +
+            ": job " + job.getName() +
             " uses undefined stage " + job.getStage());
       }
     }
@@ -118,8 +122,6 @@ public class PipelineConfig {
 
   private void buildJobGraph() {
     excutionSequence.clear();
-
-    // stage -> (jobName -> Job)
     Map<String, Map<String, Job>> stageJobMap = new HashMap<>();
     for (Job job : jobs) {
       stageJobMap.computeIfAbsent(job.getStage(), k -> new HashMap<>())
@@ -134,9 +136,13 @@ public class PipelineConfig {
       for (Job job : jobMap.values()) {
         for (String dep : job.getNeeds()) {
           if (!jobMap.containsKey(dep)) {
-            messages.add("job " + job.getName()
-                + " needs unknown job " + dep
-                + " in stage " + stage);
+            Mark m = null;
+            Map<String, Mark> depMarks = needsItemMarkByJob.get(job.getName());
+            if (depMarks != null) m = depMarks.get(dep);
+            if (m == null) m = needsMarkByJob.get(job.getName());
+            messages.add(line(m) + ":" + col(m)
+                + ": job " + job.getName()
+                + " needs unknown job `" + dep + "` in stage " + stage);
           }
         }
       }
@@ -188,7 +194,7 @@ public class PipelineConfig {
 
     for (String dep : cur.getNeeds()) {
       topoDfs(dep, jobMap, state, path, out);
-      if (!messages.isEmpty()) return; // 有错就停
+      if (!messages.isEmpty()) return;
     }
 
     state.put(jobName, State.VISITED);
@@ -379,10 +385,29 @@ public class PipelineConfig {
       MappingNode jobNode = asMapping(top.getValueNode());
       if (jobNode == null) continue;
 
+      Node needsValueNode = findValueNode(jobNode, "needs");
+      if (needsValueNode instanceof SequenceNode seq) {
+        Map<String, Mark> depMarks = new HashMap<>();
+        for (Node item : seq.getValue()) {
+          if (item instanceof ScalarNode sn) {
+            String depName = sn.getValue();
+            depMarks.put(depName, sn.getStartMark());
+          }
+        }
+        if (!depMarks.isEmpty()) {
+          config.needsItemMarkByJob.put(topKey, depMarks);
+        }
+      }
+
       Mark needsMark = findKeyMark(jobNode, "needs");
       if (needsMark != null) {
         config.needsMarkByJob.put(topKey, needsMark);
       }
+      Mark stageMark = findKeyMark(jobNode, "stage");
+      if (stageMark != null) {
+        config.stageMarkByJob.put(topKey, stageMark);
+      }
+
     }
 
     config.verifyAndBuild();

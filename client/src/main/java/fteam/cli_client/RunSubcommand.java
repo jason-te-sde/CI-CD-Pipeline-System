@@ -40,7 +40,7 @@ public class RunSubcommand implements Callable<Integer> {
         String content;
         if (!name.isEmpty()) {
             try {
-                Path path = Path.of("./pipeline/" + name + ".yaml");
+                Path path = Path.of("./.pipeline/" + name + ".yaml");
                 content = Files.readString(path);
             } catch (IOException e) {
                 System.err.println("Error: " + name + ".yaml does not exits or can be read.");

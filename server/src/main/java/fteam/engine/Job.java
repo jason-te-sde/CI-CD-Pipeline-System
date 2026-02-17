@@ -29,15 +29,15 @@ public class Job {
     Object scriptObj = jobMap.get("script");
     List<String> script = new ArrayList<>();
 
-      switch (scriptObj) {
-          case String string -> script.add(string);
-          case List<?> list -> {
-              for (Object o : list) {
-                  script.add((String) o);
-              }
-          }     default -> {
-          }
+    switch (scriptObj) {
+      case String string -> script.add(string);
+      case List<?> list -> {
+        for (Object o : list) {
+          script.add((String) o);
+        }
+      }     default -> {
       }
+    }
     // needs: optional
     List<String> needs = new ArrayList<>();
     Object needsObj = jobMap.get("needs");
@@ -51,6 +51,18 @@ public class Job {
         .needs(needs)
         .build();
   }
+
+  public String getImage() {
+    return this.image;
+  }
+
+  public String[] getScript() {
+    return scripts.toArray(new String[0]);
+  }
+  public List<String> getScripts(){
+    return this.scripts;
+  }
+
 
 
   static class Builder {
