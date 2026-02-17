@@ -10,7 +10,7 @@ import picocli.CommandLine.Command;
     description = "A cicd cli tool",
     version = "0.1.0",
     mixinStandardHelpOptions = true,
-    subcommands = {VerifySubcommand.class, DryrunSubcommand.class})
+    subcommands = {VerifySubcommand.class, DryrunSubcommand.class, RunSubcommand.class})
 public class CICDCommand implements Callable<Integer> {
   public static void main(String[] args) {
     int exitcode = new CommandLine(new CICDCommand()).execute(args);

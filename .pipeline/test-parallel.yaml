@@ -1,0 +1,63 @@
+pipeline:
+  name: test-parallel
+  description: Test parallel job execution
+
+stages:
+  - build
+  - test
+  - deploy
+
+# Build stage - single job
+compile:
+  stage: build
+  image: gradle:jdk21
+  script:
+    - echo "===================="
+    - echo "Starting compilation"
+    - echo "===================="
+    - sleep 2
+    - echo "Compilation complete"
+
+# Test stage - 3 jobs with dependencies
+unit-tests:
+  stage: test
+  image: gradle:jdk21
+  script:
+    - echo "Running unit tests..."
+    - sleep 3
+    - echo "Unit tests passed!"
+
+integration-tests:
+  stage: test
+  image: gradle:jdk21
+  script:
+    - echo "Running integration tests..."
+    - sleep 3
+    - echo "Integration tests passed!"
+
+e2e-tests:
+  stage: test
+  needs: [unit-tests]
+  image: gradle:jdk21
+  script:
+    - echo "Running E2E tests..."
+    - echo "Depends on unit-tests"
+    - sleep 2
+    - echo "E2E tests passed!"
+
+# Deploy stage - 2 parallel jobs
+deploy-staging:
+  stage: deploy
+  image: alpine:latest
+  script:
+    - echo "Deploying to staging..."
+    - sleep 2
+    - echo "Staging deployment complete"
+
+deploy-production:
+  stage: deploy
+  image: alpine:latest
+  script:
+    - echo "Deploying to production..."
+    - sleep 2
+    - echo "Production deployment complete"

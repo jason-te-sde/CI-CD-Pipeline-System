@@ -1,16 +1,41 @@
 package fteam.engine;
 
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
 
-public class Job {
+public class Job implements Runnable {
 
   private String name;
   private String stage;
   private List<String> needs;
   private String image;
   private List<String> scripts;
+
+  // ========== Execution status ==========
+  private volatile JobStatus status = JobStatus.PENDING;
+  private volatile String errorMessage;
+  private final CountDownLatch completionLatch = new CountDownLatch(1);
+
+  // ========== Execution context ==========
+  private File repoDir;
+  private JobExecutionCallback callback;
+
+  public enum JobStatus {
+    PENDING,
+    RUNNING,
+    SUCCESS,
+    FAILED
+  }
+
+  // ========== Callback interface ==========
+  public interface JobExecutionCallback {
+    void onMessage(String message);
+  }
 
   private Job(Builder builder) {
     this.name = builder.name;
@@ -20,8 +45,116 @@ public class Job {
     this.scripts = builder.scripts;
   }
 
-  public static Job fromYaml(String jobName, Map<String, Object> jobMap) {
+  // ========== Runnable implementation ==========
+  @Override
+  public void run() {
+    try {
+      status = JobStatus.RUNNING;
+      log("[" + Thread.currentThread().getName() + "] Starting: " + name);
 
+      // Execute Job
+      executeJob();
+
+      status = JobStatus.SUCCESS;
+      log("[" + Thread.currentThread().getName() + "] Completed: " + name);
+    } catch (Exception e) {
+      status = JobStatus.FAILED;
+      errorMessage = e.getMessage();
+      log("[" + Thread.currentThread().getName() + "] Failed: " + name + " - " + errorMessage);
+    } finally {
+      completionLatch.countDown();
+    }
+  }
+
+  /**
+   * Execute the job - runs all scripts
+   */
+  private void executeJob() throws Exception {
+    if (scripts == null || scripts.isEmpty()) {
+      log("WARNING: job has empty script, treat as success.");
+      return;
+    }
+
+    log("Image: " + image);
+    log("Scripts:");
+
+    for (String cmd : scripts) {
+      log("$ " + cmd);
+      int exitCode = runCommand(cmd);
+      if (exitCode != 0) {
+        throw new Exception("Command failed with exit code: " + exitCode);
+      }
+    }
+  }
+
+  /**
+   * Run a single command using ProcessBuilder
+   */
+  private int runCommand(String cmd) {
+    try {
+      ProcessBuilder pb = new ProcessBuilder("bash", "-c", cmd);
+      if (repoDir != null) {
+        pb.directory(repoDir);
+      }
+      pb.redirectErrorStream(true);
+
+      Process p = pb.start();
+
+      try (BufferedReader br =
+          new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+        String line;
+        while ((line = br.readLine()) != null) {
+          log(line);
+        }
+      }
+
+      return p.waitFor();
+
+    } catch (Exception e) {
+      log("ERROR: exception while executing command: " + e.getMessage());
+      return 1;
+    }
+  }
+
+  /**
+   * Log message via callback or to console
+   */
+  private void log(String message) {
+    if (callback != null) {
+      callback.onMessage(message);
+    } else {
+      System.out.println(message);
+    }
+  }
+
+  // ========== Synchronization methods ==========
+  public void waitForCompletion() throws InterruptedException {
+    completionLatch.await();
+  }
+
+  public boolean isCompleted() {
+    return status == JobStatus.SUCCESS || status == JobStatus.FAILED;
+  }
+
+  public boolean isSuccess() {
+    return status == JobStatus.SUCCESS;
+  }
+
+  public boolean isFailed() {
+    return status == JobStatus.FAILED;
+  }
+
+  // ========== Setters for execution context ==========
+  public void setRepoDir(File repoDir) {
+    this.repoDir = repoDir;
+  }
+
+  public void setCallback(JobExecutionCallback callback) {
+    this.callback = callback;
+  }
+
+  // ========== Factory method for YAML parsing ==========
+  public static Job fromYaml(String jobName, Map<String, Object> jobMap) {
     String stage = (String) jobMap.get("stage");
     String image = (String) jobMap.get("image");
 
@@ -29,15 +162,17 @@ public class Job {
     Object scriptObj = jobMap.get("script");
     List<String> script = new ArrayList<>();
 
-      switch (scriptObj) {
-          case String string -> script.add(string);
-          case List<?> list -> {
-              for (Object o : list) {
-                  script.add((String) o);
-              }
-          }     default -> {
-          }
+    switch (scriptObj) {
+      case String string -> script.add(string);
+      case List<?> list -> {
+        for (Object o : list) {
+          script.add((String) o);
+        }
       }
+      default -> {
+      }
+    }
+
     // needs: optional
     List<String> needs = new ArrayList<>();
     Object needsObj = jobMap.get("needs");
@@ -52,7 +187,7 @@ public class Job {
         .build();
   }
 
-
+  // ========== Builder ==========
   static class Builder {
     private String name;
     private String stage;
@@ -67,26 +202,6 @@ public class Job {
       this.scripts = scripts;
     }
 
-    Builder name(String name) {
-      this.name = name;
-      return this;
-    }
-
-    Builder stage(String stage) {
-      this.stage = stage;
-      return this;
-    }
-
-    Builder image(String image) {
-      this.image = image;
-      return this;
-    }
-
-    Builder scripts(List<String> scripts) {
-      this.scripts = scripts;
-      return this;
-    }
-
     Builder needs(List<String> needs) {
       this.needs = needs;
       return this;
@@ -95,8 +210,9 @@ public class Job {
     Job build() {
       return new Job(this);
     }
-
   }
+
+  // ========== Getters ==========
   public String getName() {
     return this.name;
   }
@@ -104,10 +220,28 @@ public class Job {
   public String getStage() {
     return this.stage;
   }
+
   public List<String> getNeeds() {
     return this.needs;
   }
-  boolean excute() {
-    return true;
+
+  public String getImage() {
+    return this.image;
+  }
+
+  public String[] getScript() {
+    return scripts.toArray(new String[0]);
+  }
+
+  public List<String> getScripts() {
+    return this.scripts;
+  }
+
+  public String getErrorMessage() {
+    return this.errorMessage;
+  }
+
+  public JobStatus getStatus() {
+    return this.status;
   }
 }

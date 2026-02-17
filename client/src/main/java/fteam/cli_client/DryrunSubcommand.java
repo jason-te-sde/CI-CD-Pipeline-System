@@ -8,7 +8,7 @@ import java.util.concurrent.Callable;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Parameters;
 
-@Command(name = "dryrun", description = "", mixinStandardHelpOptions = true)
+@Command(name = "dryrun", description = "Validate a pipeline file and output its job execution order if valid", mixinStandardHelpOptions = true)
 public class DryrunSubcommand implements Callable<Integer> {
 
     @Parameters(index = "0", description = "path to the pipeline configuration file to be dryran.", defaultValue = "")
