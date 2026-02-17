@@ -1,5 +1,7 @@
 package fteam.engine;
 
+import fteam.engine.git.GitAgent;
+import fteam.engine.git.LocalGitAgent;
 import java.io.File;
 import java.time.Instant;
 import java.util.List;
@@ -42,19 +44,33 @@ public class WorkerManager {
     return id;
   }
 
-  public int getRunWorker(String content, String commit, String branch) {
-    Worker runWorker = RunWorker.fromFileString(content, new File(".")); // 先默认当前目录
-
+  public int getRunWorker(String content, String repo, String commit, String branch) {
+    Worker runWorker;
     WorkerMonitor monitor = new WorkerMonitor();
+
+    try {
+      GitAgent git = new LocalGitAgent();
+      File workspace = git.prepareWorkspace(repo, branch, commit);
+
+      runWorker = RunWorker.fromFileString(content, workspace);
+
+    } catch (Exception e) {
+      monitor.messages.add("ERROR: " + e.getMessage());
+      monitor.status.set(false);
+      Integer id = ("failed-run-" + java.time.Instant.now()).hashCode();
+      workers.put(id, monitor);
+      return id;
+    }
+
     runWorker.setMessages(monitor.messages);
     runWorker.setStatus(monitor.status);
 
     Integer id = (runWorker.toString() + java.time.Instant.now()).hashCode();
     workers.put(id, monitor);
-
     warmPool.submit(runWorker);
     return id;
   }
+
 
 
   public boolean getWorkerStatus(int id) {
