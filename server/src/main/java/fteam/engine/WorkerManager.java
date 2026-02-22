@@ -1,7 +1,5 @@
 package fteam.engine;
 
-import fteam.engine.git.GitAgent;
-import fteam.engine.git.LocalGitAgent;
 import java.io.File;
 import java.time.Instant;
 import java.util.List;
@@ -11,6 +9,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import fteam.engine.git.GitAgent;
+import fteam.engine.git.LocalGitAgent;
 
 public class WorkerManager {
   private final Map<Integer, WorkerMonitor> workers = new ConcurrentHashMap<>();
@@ -69,6 +70,10 @@ public class WorkerManager {
     workers.put(id, monitor);
     warmPool.submit(runWorker);
     return id;
+  }
+
+  public int getReportWorker(String pipelineName, String runNo, String stageName, String jobName){
+    return 0;
   }
 
 
