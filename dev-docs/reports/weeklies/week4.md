@@ -39,35 +39,33 @@
 # What worked this week?
 
 > In this section list part of the team's process that you believe worked well. "Worked Well" means helped the team be more efficient and/or effective. Try to explain **why** these actions worked well.
-### 1. Built new features while intentionally leaving room for backward compatibility
-We deliberately designed and implemented with future backward compatibility in mind, even when it added a small amount of upfront work.
+### 1. MongoDB integration and report subcommand were implemented end-to-end
+We successfully implemented the MongoDB-backed report subcommand.
 
-* **Why it worked:** It prevented expensive refactoring or breaking changes later. The small extra effort now saves significant time and risk in future releases and customer upgrades.
+* **Why it worked:** We clearly separated responsibilities between RunWorker, DataStoreAgent, and ReportService. This modular design made debugging easier and allowed different team members to work on storage and rendering independently without too much interference.
 
-### 2. Dynamically reassigned tasks based on each member's current workload
-We adjusted task ownership mid-sprint according to who actually had capacity instead of sticking to the initial plan.
-
-* **Why it worked:** It prevented bottlenecks, reduced individual overload, and utilized available bandwidth better. Overall throughput increased and team stress decreased noticeably.
+### 2. We tested report functionality incrementally
+Instead of implementing everything at once, we tested each level step-by-step.
+* **Why it worked:** This incremental approach helped us quickly identify integration bugs (e.g., incorrect field names, null timestamps). It reduced debugging time and increased confidence before demo preparation.
 
 
 # What did not work this week?
 
 > In this section list part of the team's process that you believe did **not** work well. "Not Worked Well" means that the team found these actions to not have a good effect on the team's effectiveness. Try to
  explain **why** these actions did not work well.
-### 1. Task decomposition still not granular enough to avoid overlap
-We continued to have cases where the same class/file was modified or rewritten by two different people during the sprint.
+### 1. Overlapping modifications in RunWorker and data layer
+Multiple team members modified RunWorker, ReportStore, and later DataStoreAgent in parallel.
 
-* **Why it didn’t work well:** This created merge conflicts, duplicated effort, inconsistent implementations, and wasted time on discussions/rewrites. The lack of clear ownership boundaries reduced parallel work efficiency and increased review friction.
+* **Why it didn’t work well:** This caused merge conflicts and temporary inconsistencies (e.g., having both in-memory ReportStore and Mongo-based DataStoreAgent). It slowed integration and required extra time to clean up duplicated logic.
 
-### 2. Task sizes remain too large and not consistently broken down
-Many assigned tasks were still M+ in size without being split into smaller, clearly defined sub-tasks (ideally S-size) before starting.
+### 2. Task size for Mongo integration was underestimated
+The task “Design and create MongoDB schemas for report subcommand” initially looked simple, but it involved: schema design, mongo driver integration, environment setup, refactoring existing report logic, updating CLI output.
+* **Why it didn’t work well:** The task was larger than expected and should have been broken down into smaller sub-tasks (schema design, persistence layer, report query logic, integration testing). This would have improved progress visibility and workload balancing.
 
-* **Why it didn’t work well:** Large tasks led to longer feedback loops, delayed visibility of progress/risks, and made it harder to rebalance workload mid-sprint. People sometimes got stuck for days on one big item, hurting overall flow and team momentum.
+### 3. Insufficient planning for execution order storage
+Currently, stage order in report output is based on query sorting rather than execution order.
 
-### 3. Insufficient focus on future extensibility and high-concurrency in designs
-Current architectural and component-level decisions still show limited consideration for scaling needs and extensibility points.
-
-* **Why it didn’t work well:** We are building technical debt that will become painful when we need to support higher traffic, new features that touch the same modules, or plugin/customization scenarios. Late discovery of these gaps usually means larger refactorings and slower velocity in future sprints.
+* **Why it didn’t work well:** We focused on persistence first and postponed ordering considerations. While the system works, this creates minor inconsistencies between execution flow and report display, which may require refactoring later.
 
 # Design updates
 
