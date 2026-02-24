@@ -35,6 +35,16 @@ public class RequestAgent {
     manager.removeWorker(id);
   }
 
+  public static void requestReportWorker(
+      String pipelineName, String runNo, String stageName, String jobName) {
+    WorkerManager manager = new WorkerManager();
+    int id = manager.getReportWorker(pipelineName, runNo, stageName, jobName);
+    while (!manager.getWorkerStatus(id)) {}
+
+    setMessages(manager.getWorkerMessages(id));
+    manager.removeWorker(id);
+  }
+
   private static void setMessages(List<String> messages) {
     MESSAGES.addAll(messages);
   }

@@ -18,6 +18,8 @@ unit-test:
 
 integration-test:
   stage: test
+  needs:
+    - unit-test
   script:
     - echo "integration ok"
 
