@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.time.OffsetDateTime;
 
 public class Job implements Runnable {
 
@@ -15,6 +16,8 @@ public class Job implements Runnable {
   private List<String> needs;
   private String image;
   private List<String> scripts;
+  private volatile OffsetDateTime startTime;
+  private volatile OffsetDateTime endTime;
 
   // ========== Execution status ==========
   private volatile JobStatus status = JobStatus.PENDING;
@@ -49,10 +52,10 @@ public class Job implements Runnable {
   @Override
   public void run() {
     try {
+      startTime = OffsetDateTime.now();   // ✅ job start
       status = JobStatus.RUNNING;
       log("[" + Thread.currentThread().getName() + "] Starting: " + name);
 
-      // Execute Job
       executeJob();
 
       status = JobStatus.SUCCESS;
@@ -62,6 +65,7 @@ public class Job implements Runnable {
       errorMessage = e.getMessage();
       log("[" + Thread.currentThread().getName() + "] Failed: " + name + " - " + errorMessage);
     } finally {
+      endTime = OffsetDateTime.now();     // ✅ job end
       completionLatch.countDown();
     }
   }
@@ -244,4 +248,6 @@ public class Job implements Runnable {
   public JobStatus getStatus() {
     return this.status;
   }
+  public OffsetDateTime getStartTime() { return startTime; }
+  public OffsetDateTime getEndTime() { return endTime; }
 }

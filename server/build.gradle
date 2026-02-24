@@ -45,6 +45,7 @@ dependencies {
     // implementation 'de.vandermeer:asciitable:0.3.2'
 
     checkstyle "com.puppycrawl.tools:checkstyle:${checkstyle.toolVersion}"
+    implementation 'org.mongodb:mongodb-driver-sync:4.11.1'
 }
 
 jar {

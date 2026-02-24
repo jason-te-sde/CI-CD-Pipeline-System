@@ -1,8 +1,8 @@
+
 package fteam.engine;
 
-import java.io.BufferedReader;
 import java.io.File;
-import java.io.InputStreamReader;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -41,7 +41,18 @@ public class RunWorker extends Worker {
       return;
     }
 
-    // ========== 3. Print pipeline information ==========
+    // ========== 3. Init datastore + create a run ==========
+    DataStoreAgent ds = DataStoreAgent.getInstance();
+
+    String pipeline = cfg.getName();
+    int runNoNum = ds.nextRunNo(pipeline);
+
+    OffsetDateTime pipelineStart = OffsetDateTime.now();
+    ds.startRun(pipeline, runNoNum, pipelineStart, "", "", "");
+
+    addMessage("Run-No: " + runNoNum);
+
+    // ========== 4. Print pipeline information ==========
     addMessage("========================================");
     addMessage("Starting Pipeline Execution");
     addMessage("========================================");
@@ -52,14 +63,13 @@ public class RunWorker extends Worker {
     addMessage("Repository: " + repoDir.getAbsolutePath());
     addMessage("");
 
-    // ========== 4. Create callback for job logging ==========
-    // Jobs will call this callback to send their output back to RunWorker
+    // ========== 5. Create callback for job logging ==========
     Job.JobExecutionCallback callback = this::addMessage;
 
-    // ========== 5. Create JobScheduler ==========
+    // ========== 6. Create JobScheduler ==========
     JobScheduler scheduler = new JobScheduler(repoDir, callback);
 
-    // ========== 6. Execute pipeline stage by stage ==========
+    // ========== 7. Execute pipeline stage by stage ==========
     int totalJobs = cfg.getExcutionSequence().size();
     int successCount = 0;
     int failedCount = 0;
@@ -71,9 +81,7 @@ public class RunWorker extends Worker {
       addMessage("Total jobs: " + totalJobs);
       addMessage("");
 
-      // Execute each stage in order
       for (String stageName : stages) {
-        // Get all jobs for this stage
         List<Job> stageJobs = cfg.getJobs().stream()
             .filter(j -> j.getStage().equals(stageName))
             .collect(Collectors.toList());
@@ -83,35 +91,65 @@ public class RunWorker extends Worker {
           continue;
         }
 
+        // ===== datastore: stage start =====
+        OffsetDateTime stageStart = OffsetDateTime.now();
+        ds.startStage(pipeline, runNoNum, stageName, stageStart);
+
         addMessage("Executing stage: " + stageName + " (" + stageJobs.size() + " jobs)");
 
-        // Execute the stage using JobScheduler
-        // Jobs within the stage can run in parallel based on dependencies
-        boolean stageSuccess = scheduler.executeStage(stageName, stageJobs);
+        boolean stageSuccess = false;
+        OffsetDateTime stageEnd;
+
+        try {
+          stageSuccess = scheduler.executeStage(stageName, stageJobs);
+        } finally {
+          stageEnd = OffsetDateTime.now();
+
+          for (Job job : stageJobs) {
+            String jobStatus = job.isSuccess() ? "success" : (job.isFailed() ? "failed" : "failed");
+
+            OffsetDateTime jobStart = null;
+            OffsetDateTime jobEnd = null;
+            try {
+              jobStart = job.getStartTime();
+              jobEnd = job.getEndTime();
+            } catch (Throwable ignore) {
+            }
+
+            ds.upsertJob(
+                pipeline,
+                runNoNum,
+                stageName,
+                job.getName(),
+                jobStart,
+                jobEnd,
+                jobStatus,
+                job.getErrorMessage()
+            );
+          }
+
+          // ===== datastore: stage end =====
+          ds.finishStage(pipeline, runNoNum, stageName, stageEnd, stageSuccess ? "success" : "failed");
+        }
 
         if (stageSuccess) {
-          // All jobs in stage succeeded
           successCount += stageJobs.size();
           addMessage("");
         } else {
-          // Some jobs failed - count successes and failures
           for (Job job : stageJobs) {
-            if (job.isSuccess()) {
-              successCount++;
-            } else if (job.isFailed()) {
-              failedCount++;
-            }
+            if (job.isSuccess()) successCount++;
+            else if (job.isFailed()) failedCount++;
           }
 
           addMessage("");
           addMessage("✗ Stage " + stageName + " FAILED");
           addMessage("Stopping pipeline execution (fail-fast mode)");
           pipelineFailed = true;
-          break; // Stop executing remaining stages
+          break;
         }
       }
 
-      // ========== 7. Print final status ==========
+      // ========== 8. Print final status ==========
       if (!pipelineFailed) {
         addMessage("========================================");
         addMessage("✓ Pipeline Completed Successfully");
@@ -126,9 +164,10 @@ public class RunWorker extends Worker {
       addMessage("ERROR: Pipeline execution failed with exception");
       addMessage("  " + e.getMessage());
       e.printStackTrace();
+      pipelineFailed = true;
 
     } finally {
-      // ========== 8. Cleanup and print summary ==========
+      // ========== 9. Cleanup and print summary ==========
       scheduler.shutdown();
 
       int skippedCount = totalJobs - successCount - failedCount;
@@ -139,6 +178,10 @@ public class RunWorker extends Worker {
       addMessage("  Succeeded:     " + successCount);
       addMessage("  Failed:        " + failedCount);
       addMessage("  Skipped:       " + skippedCount);
+
+      // ===== datastore: run end =====
+      OffsetDateTime pipelineEnd = OffsetDateTime.now();
+      ds.finishRun(pipeline, runNoNum, pipelineEnd, pipelineFailed ? "failed" : "success");
 
       setWorkDone();
     }
