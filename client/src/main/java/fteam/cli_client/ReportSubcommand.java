@@ -1,7 +1,6 @@
 package fteam.cli_client;
 
 import java.util.concurrent.Callable;
-
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
@@ -34,18 +33,46 @@ public class ReportSubcommand implements Callable<Integer> {
 
   @Option(
       names = {"--job"},
-      description = "Specify a stage of a pipeline run",
+      description = "Specify a job of a stage of a pipeline run",
       defaultValue = "",
       paramLabel = "JOB_NAME")
   String jobName;
 
   @Override
   public Integer call() {
-    if (pipelineName.isEmpty()) {
+    if (pipelineName == null || pipelineName.isBlank()) {
       System.err.println("Error: --pipeline option cannot be empty. You must give one.");
       return 1;
     }
-    RequestAgent.requestReportWorker(pipelineName, runNo, stage, jobName);
+
+    // ✅ normalize: "" -> null
+    String run = (runNo == null || runNo.isBlank()) ? null : runNo;
+    String st = (stage == null || stage.isBlank()) ? null : stage;
+    String job = (jobName == null || jobName.isBlank()) ? null : jobName;
+
+    // ✅ spec dependency validation
+    if (st != null && run == null) {
+      System.err.println("Error: --stage requires --run");
+      return 1;
+    }
+    if (job != null && st == null) {
+      System.err.println("Error: --job requires --stage");
+      return 1;
+    }
+
+    // ✅ run must be integer (when provided)
+    if (run != null) {
+      try {
+        Integer.parseInt(run);
+      } catch (NumberFormatException e) {
+        System.err.println("Error: --run must be an integer");
+        return 1;
+      }
+    }
+
+    // ✅ IMPORTANT: pass normalized values
+    RequestAgent.requestReportWorker(pipelineName, run, st, job);
+
     for (String s : RequestAgent.MESSAGES) {
       System.out.println(s);
     }
