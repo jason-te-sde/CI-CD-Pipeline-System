@@ -97,7 +97,16 @@ public class WorkerManager {
   }
 
   public int getReportWorker(String pipelineName, String runNo, String stageName, String jobName) {
-    return 0;
+    Worker reportWorker = new ReportWorker(pipelineName, runNo, stageName, jobName);
+    WorkerMonitor monitor = new WorkerMonitor();
+
+    reportWorker.setMessages(monitor.messages);
+    reportWorker.setStatus(monitor.status);
+
+    Integer id = (reportWorker.toString() + java.time.Instant.now()).hashCode();
+    workers.put(id, monitor);
+    warmPool.submit(reportWorker);
+    return id;
   }
 
 
