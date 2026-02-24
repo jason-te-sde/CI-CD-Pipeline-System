@@ -14,8 +14,8 @@
 | [Issue #56: ReportSubcommand class for processing report requirements](https://github.com/CS7580-SEA-SP26/f-team/issues/56)                     | S      | joeysbase   |
 | [Issue #57: RequestAgent provides an api to get report results from the server](https://github.com/CS7580-SEA-SP26/f-team/issues/57)                          | S      | joeysbase   | 
 | [Issue #58: WorkerManager provides an api to create report worker](https://github.com/CS7580-SEA-SP26/f-team/issues/58)                             | S      | oooolky   |
-| [Issue #59: DataStoreAgent class for handling database relevant IO operations](https://github.com/CS7580-SEA-SP26/f-team/issues/59)                              | M      | jason-te-sde   |
-| [Issue #60: Design and create MongoDB schemas for report subcommand](https://github.com/CS7580-SEA-SP26/f-team/issues/60) | M      | jason-te-sde |
+| [Issue #59: DataStoreAgent class for handling database relevant IO operations](https://github.com/CS7580-SEA-SP26/f-team/issues/59)                              | M      | oooolky   |
+| [Issue #60: Design and create MongoDB schemas for report subcommand](https://github.com/CS7580-SEA-SP26/f-team/issues/60) | M      | oooolky |
 | [Issue #61: ReportWorker class for handling report commmand relevant tasks](https://github.com/CS7580-SEA-SP26/f-team/issues/61)    | S      | oooolky   |
 | [Issue #62: RunWorker should write execution data to the datastore](https://github.com/CS7580-SEA-SP26/f-team/issues/62)                   | S      | oooolky  |
 
