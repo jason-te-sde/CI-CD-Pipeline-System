@@ -1,0 +1,40 @@
+pipeline:
+  name: demo-pipeline
+  description: simple ordered run example
+
+stages:
+  - build
+  - test
+  - deploy
+
+compile:
+  stage: build
+  image: alpine
+  script:
+    - mkdir -p build
+    - printf '#!/usr/bin/env bash\necho hello\n' > build/app.sh
+    - chmod +x build/app.sh
+
+unit-test:
+  stage: test
+  image: alpine
+  script:
+    - test -f build/app.sh
+    - ./build/app.sh
+
+integration-test:
+  stage: test
+  needs:
+    - unit-test
+  image: alpine
+  script:
+    - mkdir -p reports
+    - echo "integration test passed" > reports/result.txt
+
+deploy-prod:
+  stage: deploy
+  image: alpine
+  script:
+    - mkdir -p deploy
+    - cp build/app.sh deploy/
+    - cp reports/result.txt deploy/

@@ -1,0 +1,20 @@
+pipeline:
+  name: fail-pipeline
+  description: simple pipeline that fails during execution
+
+stages:
+  - build
+  - test
+
+compile:
+  stage: build
+  image: alpine
+  script:
+    - mkdir -p build
+    - echo "build completed" > build/result.txt
+
+unit-test:
+  stage: test
+  image: alpine
+  script:
+    - exit 1

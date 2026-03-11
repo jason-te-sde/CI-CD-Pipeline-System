@@ -39,8 +39,6 @@ dependencies {
 
     implementation 'org.yaml:snakeyaml:2.2'
 
-    
-
     checkstyle "com.puppycrawl.tools:checkstyle:${checkstyle.toolVersion}"
 }
 
