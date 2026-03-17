@@ -97,7 +97,7 @@ public class DataStoreAgent {
   }
 
   public void upsertJob(String pipeline, int runNo, String stage, String job,
-      OffsetDateTime start, OffsetDateTime end, String status, String errorMessage) {
+      OffsetDateTime start, OffsetDateTime end, String status, String errorMessage, boolean failures) {
     Document setDoc = new Document()
         .append("pipeline", pipeline)
         .append("runNo", runNo)
@@ -106,7 +106,8 @@ public class DataStoreAgent {
         .append("status", status)
         .append("startTime", start == null ? null : toDate(start))
         .append("endTime", end == null ? null : toDate(end))
-        .append("errorMessage", nz(errorMessage));
+        .append("errorMessage", nz(errorMessage))
+        .append("failures", failures);
 
     jobs.updateOne(
         and(eq("pipeline", pipeline), eq("runNo", runNo), eq("stage", stage), eq("job", job)),

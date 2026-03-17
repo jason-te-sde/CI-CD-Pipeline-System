@@ -63,16 +63,13 @@ public class JobScheduler {
     callback.onMessage("\n========== Executing Stage: " + stageName + " ==========");
 
     try {
-      // 1. Build dependency graph
       Map<String, Job> jobMap = jobs.stream()
           .collect(Collectors.toMap(Job::getName, j -> j));
 
-      // 2. Topological sort for level-based execution
       List<List<Job>> executionLevels = topologicalSort(jobs, jobMap);
 
       callback.onMessage("Total levels: " + executionLevels.size());
 
-      // 3. Execute level by level
       for (int level = 0; level < executionLevels.size(); level++) {
         List<Job> currentLevel = executionLevels.get(level);
 
@@ -102,36 +99,38 @@ public class JobScheduler {
    * Execute one level of jobs (parallel within the level)
    */
   private boolean executeLevel(List<Job> jobs) {
-    // Set execution context for all jobs in this level
     for (Job job : jobs) {
       job.setRepoDir(repoDir);
       job.setCallback(callback);
     }
 
-    // Submit all jobs to thread pool
     List<Future<?>> futures = new ArrayList<>();
     for (Job job : jobs) {
       Future<?> future = executorService.submit(job);
       futures.add(future);
     }
 
-    // Wait for all jobs to complete
     boolean allSuccess = true;
+
     for (int i = 0; i < jobs.size(); i++) {
       Job job = jobs.get(i);
       try {
-        futures.get(i).get(); // Block until job completes
+        futures.get(i).get();
 
         if (job.isSuccess()) {
           callback.onMessage("  ✓ " + job.getName() + " succeeded");
+        } else if (job.isFailed() && job.isFailureAllowed()) {
+          callback.onMessage("  ⚠ " + job.getName() + " failed (allowed): " + job.getErrorMessage());
         } else {
           callback.onMessage("  ✗ " + job.getName() + " failed: " + job.getErrorMessage());
           allSuccess = false;
         }
+
       } catch (InterruptedException e) {
         callback.onMessage("  ✗ " + job.getName() + " interrupted: " + e.getMessage());
         allSuccess = false;
         Thread.currentThread().interrupt();
+
       } catch (ExecutionException e) {
         callback.onMessage("  ✗ " + job.getName() + " execution error: " + e.getMessage());
         allSuccess = false;

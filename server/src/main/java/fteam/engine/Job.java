@@ -18,6 +18,7 @@ public class Job implements Runnable {
   private List<String> scripts;
   private volatile OffsetDateTime startTime;
   private volatile OffsetDateTime endTime;
+  private boolean failures;
 
   // ========== Execution status ==========
   private volatile JobStatus status = JobStatus.PENDING;
@@ -46,6 +47,7 @@ public class Job implements Runnable {
     this.needs = builder.needs;
     this.image = builder.image;
     this.scripts = builder.scripts;
+    this.failures = builder.failures;
   }
 
   // ========== Runnable implementation ==========
@@ -185,9 +187,19 @@ public class Job implements Runnable {
         needs.add((String) o);
       }
     }
+    Object failuresObj = jobMap.get("failures");
+    boolean failures = false;
+
+    if (failuresObj != null) {
+      if (!(failuresObj instanceof Boolean b)) {
+        throw new IllegalArgumentException("`failures` must be boolean true/false");
+      }
+      failures = b;
+    }
 
     return new Job.Builder(jobName, stage, image, script)
         .needs(needs)
+        .failures(failures)
         .build();
   }
 
@@ -198,6 +210,7 @@ public class Job implements Runnable {
     private List<String> needs = null;
     private String image;
     private List<String> scripts;
+    private boolean failures = false;
 
     Builder(String name, String stage, String image, List<String> scripts) {
       this.name = name;
@@ -208,6 +221,11 @@ public class Job implements Runnable {
 
     Builder needs(List<String> needs) {
       this.needs = needs;
+      return this;
+    }
+
+    Builder failures(boolean failures) {
+      this.failures = failures;
       return this;
     }
 
@@ -243,6 +261,10 @@ public class Job implements Runnable {
 
   public String getErrorMessage() {
     return this.errorMessage;
+  }
+
+  public boolean isFailureAllowed() {
+    return failures;
   }
 
   public JobStatus getStatus() {
