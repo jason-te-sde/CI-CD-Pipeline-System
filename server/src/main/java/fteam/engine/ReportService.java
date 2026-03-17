@@ -106,8 +106,14 @@ public class ReportService {
     for (Document j : jobDocs) {
       sb.append("        - name: ").append(nzs(j.getString("job"))).append("\n");
       sb.append("          status: ").append(nzs(j.getString("status"))).append("\n");
+      sb.append("          failures: ").append(nzb(j.getBoolean("failures"))).append("\n");
       sb.append("          start: ").append(fmtDate(j.getDate("startTime"))).append("\n");
       sb.append("          end: ").append(fmtDate(j.getDate("endTime"))).append("\n");
+
+      String err = nzs(j.getString("errorMessage"));
+      if (!err.isBlank()) {
+        sb.append("          error-message: ").append(err).append("\n");
+      }
     }
     return sb.toString();
   }
@@ -124,11 +130,19 @@ public class ReportService {
     sb.append("      job:\n");
     sb.append("        - name: ").append(nzs(jobDoc.getString("job"))).append("\n");
     sb.append("          status: ").append(nzs(jobDoc.getString("status"))).append("\n");
+    sb.append("          failures: ").append(nzb(jobDoc.getBoolean("failures"))).append("\n");
     sb.append("          start: ").append(fmtDate(jobDoc.getDate("startTime"))).append("\n");
     sb.append("          end: ").append(fmtDate(jobDoc.getDate("endTime"))).append("\n");
 
+    String err = nzs(jobDoc.getString("errorMessage"));
+    if (!err.isBlank()) {
+      sb.append("          error-message: ").append(err).append("\n");
+    }
+
     return sb.toString();
   }
+
+  private static String nzb(Boolean b) { return b == null ? "false" : String.valueOf(b); }
 
   private static void headerRun(StringBuilder sb, Document runDoc) {
     sb.append("pipeline:\n");

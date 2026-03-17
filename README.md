@@ -87,3 +87,122 @@ With specific job:
 ```bash
 ./cicd report --pipeline <pipelinename> --run <run number> --stage <stage number> --job <job name>
 ```
+## Usage Guide (For Evaluators)
+
+This section provides step-by-step instructions to validate and run the CI/CD system, including demonstrating both blocking failures and allowed failures.
+
+---
+
+### 1. Validate a Pipeline
+
+Use the following command to validate a YAML pipeline configuration:
+
+```bash
+./cicd verify --file <pipeline.yaml>
+```
+
+Example:
+
+```bash
+./cicd verify --file .pipeline/allowed-failure.yaml
+```
+
+---
+
+### 2. Run a Pipeline
+
+Run a pipeline using:
+
+```bash
+./cicd run --name <pipeline-name> --branch <branch-name>
+```
+
+Example:
+
+```bash
+./cicd run --name sprint6-allowed-failure-demo --branch dev
+```
+
+---
+
+### 3. Demonstrate Failure Behavior
+
+#### Blocking Failure (failures: false or not specified)
+
+* If a job fails, the stage and pipeline will fail.
+* Execution will stop immediately (fail-fast).
+
+#### Allowed Failure (failures: true)
+
+* A job can fail without affecting the stage or pipeline status.
+* The pipeline will continue executing remaining jobs and stages.
+
+Example (from demo pipeline):
+
+```yaml
+coverage-report:
+  stage: test
+  script:
+    - echo "Generating coverage report..."
+    - exit 1
+  failures: true
+```
+
+Expected behavior:
+
+* `coverage-report` → failed
+* `test` stage → success
+* pipeline → success
+
+---
+
+### 4. Generate Reports
+
+#### View all runs of a pipeline
+
+```bash
+./cicd report --pipeline <pipeline-name>
+```
+
+#### View a specific run
+
+```bash
+./cicd report --pipeline <pipeline-name> --run <run-no>
+```
+
+#### View jobs in a stage (recommended for Sprint 6)
+
+```bash
+./cicd report --pipeline <pipeline-name> --run <run-no> --stage <stage-name>
+```
+
+Example:
+
+```bash
+./cicd report --pipeline sprint6-allowed-failure-demo --run 1 --stage test
+```
+
+---
+
+### 5. Understanding Report Output
+
+Each job includes a `failures` field:
+
+* `failures: true` → job failure is allowed (does not affect stage/pipeline)
+* `failures: false` → job failure will fail the stage/pipeline
+
+Example:
+
+```yaml
+- name: coverage-report
+  status: failed
+  failures: true
+```
+
+---
+
+### Notes
+
+* If `failures` is not specified in YAML, it defaults to `false`
+* Reports always include the `failures` field for all jobs
+* MongoDB must be running locally (default: mongodb://localhost:27017)
