@@ -1,0 +1,75 @@
+pipeline:
+  name: sprint6-default-failure-demo
+  description: demo pipeline with default failure behavior (no failures key)
+
+stages:
+  - prepare
+  - build
+  - test
+  - release
+
+fetch-source:
+  stage: prepare
+  image: ubuntu:latest
+  script:
+    - echo "Fetching source code..."
+    - sleep 1
+
+setup:
+  stage: prepare
+  image: ubuntu:latest
+  needs:
+    - fetch-source
+  script:
+    - echo "Setting up..."
+    - sleep 1
+
+compile:
+  stage: build
+  image: ubuntu:latest
+  script:
+    - echo "Compiling project..."
+    - sleep 1
+
+unit-test:
+  stage: test
+  image: ubuntu:latest
+  script:
+    - echo "Running unit tests..."
+    - sleep 1
+
+# ❗ 这里不写 failures（默认 false）
+critical-test:
+  stage: test
+  image: ubuntu:latest
+  needs:
+    - unit-test
+  script:
+    - echo "Running critical tests..."
+    - sleep 1
+    - exit 1
+
+integration-test:
+  stage: test
+  image: ubuntu:latest
+  needs:
+    - unit-test
+  script:
+    - echo "Running integration tests..."
+    - sleep 1
+
+package-release:
+  stage: release
+  image: ubuntu:latest
+  script:
+    - echo "Packaging release..."
+    - sleep 1
+
+publish:
+  stage: release
+  image: ubuntu:latest
+  needs:
+    - package-release
+  script:
+    - echo "Publishing..."
+    - sleep 1
