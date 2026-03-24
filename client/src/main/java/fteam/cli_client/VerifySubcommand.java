@@ -12,8 +12,7 @@ import picocli.CommandLine.Parameters;
 
 @Command(
     name = "verify",
-    description = "Verify if a given cicd configuration file is valid",
-    mixinStandardHelpOptions = true
+    description = "Verify if a given cicd configuration file is valid"
 )
 public class VerifySubcommand implements Callable<Integer> {
 

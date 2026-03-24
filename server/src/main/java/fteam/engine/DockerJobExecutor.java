@@ -1,0 +1,79 @@
+package fteam.engine;
+
+import com.github.dockerjava.api.DockerClient;
+import com.github.dockerjava.api.command.CreateContainerResponse;
+import com.github.dockerjava.api.model.Bind;
+import com.github.dockerjava.api.model.HostConfig;
+import com.github.dockerjava.api.model.Volume;
+import com.github.dockerjava.core.DockerClientBuilder;
+
+import java.io.File;
+import java.util.List;
+
+public class DockerJobExecutor {
+
+  private final DockerClient docker;
+
+  public DockerJobExecutor() {
+    this.docker = DockerClientBuilder.getInstance().build();
+  }
+
+  public int runJob(String image, List<String> scripts, File repoDir) throws Exception {
+    if (image == null || image.isBlank()) {
+      throw new IllegalArgumentException("Job image is required for Docker execution");
+    }
+    if (scripts == null || scripts.isEmpty()) {
+      return 0;
+    }
+
+    // 1. pull image
+    docker.pullImageCmd(image).start().awaitCompletion();
+
+    // 2. merge scripts into one shell command
+    String joined = String.join(" && ", scripts);
+
+    // 3. mount repo into container
+    String hostRepo = repoDir.getAbsolutePath();
+    Volume workDir = new Volume("/workspace");
+
+    HostConfig hostConfig = HostConfig.newHostConfig()
+        .withBinds(new Bind(hostRepo, workDir));
+
+    // 4. create a long-running container
+    CreateContainerResponse container = docker.createContainerCmd(image)
+        .withHostConfig(hostConfig)
+        .withWorkingDir("/workspace")
+        .withCmd("sh", "-c", "while true; do sleep 1; done")
+        .exec();
+
+    String containerId = container.getId();
+
+    try {
+      // 5. start container
+      docker.startContainerCmd(containerId).exec();
+
+      // 6. exec actual script
+      var execCreate = docker.execCreateCmd(containerId)
+          .withAttachStdout(true)
+          .withAttachStderr(true)
+          .withCmd("sh", "-c", joined)
+          .exec();
+
+      // 7. stream logs
+      docker.execStartCmd(execCreate.getId())
+          .exec(new com.github.dockerjava.core.command.ExecStartResultCallback(System.out, System.err))
+          .awaitCompletion();
+
+      // 8. inspect exit code
+      Integer exitCode = docker.inspectExecCmd(execCreate.getId()).exec().getExitCode();
+      return exitCode == null ? 1 : exitCode;
+
+    } finally {
+      // 9. cleanup
+      try {
+        //docker.removeContainerCmd(containerId).withForce(true).exec();
+      } catch (Exception ignore) {
+      }
+    }
+  }
+}
