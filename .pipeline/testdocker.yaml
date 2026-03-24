@@ -1,0 +1,14 @@
+pipeline:
+  name: docker-test
+
+stages:
+  - test
+
+hello:
+  stage: test
+  image: ubuntu:latest
+  script:
+    - echo "hello from container"
+    - cat /etc/os-release
+    - pwd
+    - ls

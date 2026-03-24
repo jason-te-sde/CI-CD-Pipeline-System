@@ -46,6 +46,8 @@ dependencies {
 
     checkstyle "com.puppycrawl.tools:checkstyle:${checkstyle.toolVersion}"
     implementation 'org.mongodb:mongodb-driver-sync:4.11.1'
+    implementation "com.github.docker-java:docker-java:3.7.1"
+    implementation "com.github.docker-java:docker-java-transport-httpclient5:3.7.1"
 }
 
 jar {
@@ -53,11 +55,13 @@ jar {
 
     manifest {
         attributes(
-            "Main-Class": application.mainClass
+                "Main-Class": application.mainClass
         )
     }
 
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
 
     from {
         configurations.runtimeClasspath.collect {
@@ -108,7 +112,7 @@ java {
 
 application {
     // Define the main class for the application.
-    mainClass = 'fteam.server.Main'
+    mainClass = 'fteam.server.ServerMain'
 }
 
 tasks.named('test') {

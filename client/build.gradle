@@ -47,11 +47,18 @@ jar {
 
     manifest {
         attributes(
-            "Main-Class": application.mainClass
+                "Main-Class": application.mainClass
         )
     }
 
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    exclude(
+            "META-INF/*.SF",
+            "META-INF/*.DSA",
+            "META-INF/*.RSA",
+            "META-INF/INDEX.LIST"
+    )
 
     from {
         configurations.runtimeClasspath.collect {
