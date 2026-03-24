@@ -81,9 +81,17 @@ public class Job implements Runnable {
       return;
     }
 
-    log("Image: " + image);
-    log("Scripts:");
+    if (image != null && !image.isBlank()) {
+      log("Running job in Docker image: " + image);
+      DockerJobExecutor executor = new DockerJobExecutor();
+      int exitCode = executor.runJob(image, scripts, repoDir);
+      if (exitCode != 0) {
+        throw new Exception("Command failed with exit code: " + exitCode);
+      }
+      return;
+    }
 
+    log("No image specified; falling back to local execution.");
     for (String cmd : scripts) {
       log("$ " + cmd);
       int exitCode = runCommand(cmd);

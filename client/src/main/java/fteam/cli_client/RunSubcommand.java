@@ -9,8 +9,7 @@ import picocli.CommandLine.Option;
 
 @Command(
     name = "run",
-    description = "run a pipeline file on a specified version of files in a git repo",
-    mixinStandardHelpOptions = true
+    description = "run a pipeline file on a specified version of files in a git repo"
 )
 public class RunSubcommand implements Callable<Integer> {
 

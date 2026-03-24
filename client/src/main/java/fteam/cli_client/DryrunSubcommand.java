@@ -9,8 +9,7 @@ import picocli.CommandLine.Parameters;
 
 @Command(
     name = "dryrun",
-    description = "Validate a pipeline file and output its job execution order if valid",
-    mixinStandardHelpOptions = true
+    description = "Validate a pipeline file and output its job execution order if valid"
 )
 public class DryrunSubcommand implements Callable<Integer> {
 

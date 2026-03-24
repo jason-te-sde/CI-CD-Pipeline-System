@@ -6,8 +6,7 @@ import picocli.CommandLine.Option;
 
 @Command(
     name = "report",
-    description = "Get reports of pipeline runs",
-    mixinStandardHelpOptions = true
+    description = "Get reports of pipeline runs"
 )
 public class ReportSubcommand implements Callable<Integer> {
 
