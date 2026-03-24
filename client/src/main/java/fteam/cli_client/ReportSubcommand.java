@@ -7,7 +7,8 @@ import picocli.CommandLine.Option;
 @Command(
     name = "report",
     description = "Get reports of pipeline runs",
-    mixinStandardHelpOptions = true)
+    mixinStandardHelpOptions = true
+)
 public class ReportSubcommand implements Callable<Integer> {
 
   @Option(
@@ -19,7 +20,7 @@ public class ReportSubcommand implements Callable<Integer> {
 
   @Option(
       names = {"--run"},
-      description = "Specify the id of a specific a pipeline run",
+      description = "Specify the id of a specific pipeline run",
       defaultValue = "",
       paramLabel = "RUN_NUMBER")
   String runNo;
@@ -41,26 +42,24 @@ public class ReportSubcommand implements Callable<Integer> {
   @Override
   public Integer call() {
     if (pipelineName == null || pipelineName.isBlank()) {
-      System.err.println("Error: --pipeline option cannot be empty. You must give one.");
+      System.err.println("Error: --pipeline option cannot be empty. You must provide one.");
       return 1;
     }
 
-    // ✅ normalize: "" -> null
     String run = (runNo == null || runNo.isBlank()) ? null : runNo;
     String st = (stage == null || stage.isBlank()) ? null : stage;
     String job = (jobName == null || jobName.isBlank()) ? null : jobName;
 
-    // ✅ spec dependency validation
     if (st != null && run == null) {
       System.err.println("Error: --stage requires --run");
       return 1;
     }
+
     if (job != null && st == null) {
       System.err.println("Error: --job requires --stage");
       return 1;
     }
 
-    // ✅ run must be integer (when provided)
     if (run != null) {
       try {
         Integer.parseInt(run);
@@ -70,7 +69,7 @@ public class ReportSubcommand implements Callable<Integer> {
       }
     }
 
-    // ✅ IMPORTANT: pass normalized values
+    RequestAgent.MESSAGES.clear();
     RequestAgent.requestReportWorker(pipelineName, run, st, job);
 
     for (String s : RequestAgent.MESSAGES) {
