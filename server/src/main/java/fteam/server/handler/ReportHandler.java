@@ -2,89 +2,202 @@ package fteam.server.handler;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
-import fteam.engine.WorkerManager;
+import fteam.engine.DataStoreAgent;
+import org.bson.Document;
 
 import java.io.IOException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
 
 public class ReportHandler implements HttpHandler {
 
-  private final WorkerManager wm;
-
-  public ReportHandler(WorkerManager wm) {
-    this.wm = wm;
-  }
+  private static final DateTimeFormatter FMT = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
 
   @Override
   public void handle(HttpExchange exchange) throws IOException {
     if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
-      write(exchange, 405, "Method Not Allowed");
+      writeJson(exchange, 405, "{ \"error\": \"Method Not Allowed\" }");
       return;
     }
 
     Map<String, String> q = parseQuery(exchange.getRequestURI().getRawQuery());
     String pipeline = q.get("pipeline");
-    String run = q.get("run");
+    String runStr = q.get("run");
     String stage = q.get("stage");
     String job = q.get("job");
 
     if (pipeline == null || pipeline.isBlank()) {
-      write(exchange, 400, "Missing required query param: pipeline");
+      writeJson(exchange, 400, "{ \"error\": \"Missing required query param: pipeline\" }");
       return;
     }
 
-    // spec 依赖校验
-    if (stage != null && run == null) {
-      write(exchange, 400, "--stage requires --run");
+    if (stage != null && runStr == null) {
+      writeJson(exchange, 400, "{ \"error\": \"stage requires run\" }");
       return;
     }
+
     if (job != null && stage == null) {
-      write(exchange, 400, "--job requires --stage");
+      writeJson(exchange, 400, "{ \"error\": \"job requires stage\" }");
       return;
     }
 
-    int id = -1;
-    try {
-      // ✅ 1) 创建 worker，拿到 workerId
-      id = wm.getReportWorker(pipeline, run, stage, job);
+    DataStoreAgent store = DataStoreAgent.getInstance();
 
-      // ✅ 2) 等 worker 完成（加 sleep 防止 busy spin）
-      while (!wm.getWorkerStatus(id)) {
-        try {
-          Thread.sleep(5);
-        } catch (InterruptedException ie) {
-          Thread.currentThread().interrupt();
-          write(exchange, 500, "Interrupted while waiting for report worker");
-          return;
-        }
+    try {
+      // 1) /report?pipeline=xxx
+      if (runStr == null || runStr.isBlank()) {
+        List<Document> runs = store.findRuns(pipeline);
+        writeJson(exchange, 200, renderRunsJson(pipeline, runs));
+        return;
       }
 
-      // ✅ 3) 取 messages（你们框架的“结果”）
-      List<String> msgs = wm.getWorkerMessages(id);
-      String body = (msgs == null || msgs.isEmpty()) ? "" : String.join("\n", msgs);
+      int runNo = Integer.parseInt(runStr);
+      Document runDoc = store.findRun(pipeline, runNo);
+      if (runDoc == null) {
+        writeJson(exchange, 404, "{ \"error\": \"Run not found\" }");
+        return;
+      }
 
-      // ✅ 4) 清理 worker
-      wm.removeWorker(id);
+      // 2) /report?pipeline=xxx&run=1
+      if (stage == null || stage.isBlank()) {
+        List<Document> stages = store.findStages(pipeline, runNo);
+        writeJson(exchange, 200, renderRunJson(runDoc, stages));
+        return;
+      }
 
-      // ✅ 5) 返回给 client
-      write(exchange, 200, body);
+      Document stageDoc = store.findStage(pipeline, runNo, stage);
+      if (stageDoc == null) {
+        writeJson(exchange, 404, "{ \"error\": \"Stage not found\" }");
+        return;
+      }
 
-    } catch (IllegalArgumentException e) {
-      if (id != -1) wm.removeWorker(id);
-      write(exchange, 400, "Bad request: " + e.getMessage());
+      // 3) /report?pipeline=xxx&run=1&stage=test
+      if (job == null || job.isBlank()) {
+        List<Document> jobs = store.findJobs(pipeline, runNo, stage);
+        writeJson(exchange, 200, renderStageJson(runDoc, stageDoc, jobs));
+        return;
+      }
+
+      // 4) /report?pipeline=xxx&run=1&stage=test&job=coverage-report
+      Document jobDoc = store.findJob(pipeline, runNo, stage, job);
+      if (jobDoc == null) {
+        writeJson(exchange, 404, "{ \"error\": \"Job not found\" }");
+        return;
+      }
+
+      writeJson(exchange, 200, renderJobJson(runDoc, stageDoc, jobDoc));
+
+    } catch (NumberFormatException e) {
+      writeJson(exchange, 400, "{ \"error\": \"run must be an integer\" }");
     } catch (Exception e) {
-      if (id != -1) wm.removeWorker(id);
-      write(exchange, 500, "Server error: " + e.getMessage());
+      writeJson(exchange, 500, "{ \"error\": " + quote("Server error: " + e.getMessage()) + " }");
     }
   }
 
-  private static void write(HttpExchange ex, int code, String body) throws IOException {
+  // ---------------- JSON renderers ----------------
+
+  private String renderRunsJson(String pipeline, List<Document> runs) {
+    StringBuilder sb = new StringBuilder();
+    sb.append("{");
+    sb.append("\"pipeline\":").append(quote(pipeline)).append(",");
+    sb.append("\"runs\":[");
+    for (int i = 0; i < runs.size(); i++) {
+      Document r = runs.get(i);
+      if (i > 0) sb.append(",");
+      sb.append("{");
+      sb.append("\"runNo\":").append(nzi(r.getInteger("runNo"))).append(",");
+      sb.append("\"status\":").append(quote(nzs(r.getString("status")))).append(",");
+      sb.append("\"gitRepo\":").append(quote(nzs(r.getString("gitRepo")))).append(",");
+      sb.append("\"gitBranch\":").append(quote(nzs(r.getString("gitBranch")))).append(",");
+      sb.append("\"gitHash\":").append(quote(nzs(r.getString("gitHash")))).append(",");
+      sb.append("\"start\":").append(quote(fmtDate(r.getDate("startTime")))).append(",");
+      sb.append("\"end\":").append(quote(fmtDate(r.getDate("endTime"))));
+      sb.append("}");
+    }
+    sb.append("]}");
+    return sb.toString();
+  }
+
+  private String renderRunJson(Document runDoc, List<Document> stageDocs) {
+    StringBuilder sb = new StringBuilder();
+    sb.append("{");
+    appendRunHeader(sb, runDoc);
+    sb.append(",\"stages\":[");
+    for (int i = 0; i < stageDocs.size(); i++) {
+      Document s = stageDocs.get(i);
+      if (i > 0) sb.append(",");
+      sb.append("{");
+      sb.append("\"name\":").append(quote(nzs(s.getString("stage")))).append(",");
+      sb.append("\"status\":").append(quote(nzs(s.getString("status")))).append(",");
+      sb.append("\"start\":").append(quote(fmtDate(s.getDate("startTime")))).append(",");
+      sb.append("\"end\":").append(quote(fmtDate(s.getDate("endTime"))));
+      sb.append("}");
+    }
+    sb.append("]}");
+    return sb.toString();
+  }
+
+  private String renderStageJson(Document runDoc, Document stageDoc, List<Document> jobDocs) {
+    StringBuilder sb = new StringBuilder();
+    sb.append("{");
+    appendRunHeader(sb, runDoc);
+    sb.append(",\"stage\":{");
+    sb.append("\"name\":").append(quote(nzs(stageDoc.getString("stage")))).append(",");
+    sb.append("\"status\":").append(quote(nzs(stageDoc.getString("status")))).append(",");
+    sb.append("\"start\":").append(quote(fmtDate(stageDoc.getDate("startTime")))).append(",");
+    sb.append("\"end\":").append(quote(fmtDate(stageDoc.getDate("endTime")))).append(",");
+    sb.append("\"jobs\":[");
+    for (int i = 0; i < jobDocs.size(); i++) {
+      Document j = jobDocs.get(i);
+      if (i > 0) sb.append(",");
+      sb.append("{");
+      sb.append("\"name\":").append(quote(nzs(j.getString("job")))).append(",");
+      sb.append("\"status\":").append(quote(nzs(j.getString("status")))).append(",");
+      sb.append("\"failures\":").append(nzb(j.getBoolean("failures"))).append(",");
+      sb.append("\"start\":").append(quote(fmtDate(j.getDate("startTime")))).append(",");
+      sb.append("\"end\":").append(quote(fmtDate(j.getDate("endTime")))).append(",");
+      sb.append("\"errorMessage\":").append(quote(nzs(j.getString("errorMessage"))));
+      sb.append("}");
+    }
+    sb.append("]}");
+    sb.append("}");
+    return sb.toString();
+  }
+
+  private String renderJobJson(Document runDoc, Document stageDoc, Document jobDoc) {
+    StringBuilder sb = new StringBuilder();
+    sb.append("{");
+    appendRunHeader(sb, runDoc);
+    sb.append(",\"stage\":").append(quote(nzs(stageDoc.getString("stage")))).append(",");
+    sb.append("\"job\":{");
+    sb.append("\"name\":").append(quote(nzs(jobDoc.getString("job")))).append(",");
+    sb.append("\"status\":").append(quote(nzs(jobDoc.getString("status")))).append(",");
+    sb.append("\"failures\":").append(nzb(jobDoc.getBoolean("failures"))).append(",");
+    sb.append("\"start\":").append(quote(fmtDate(jobDoc.getDate("startTime")))).append(",");
+    sb.append("\"end\":").append(quote(fmtDate(jobDoc.getDate("endTime")))).append(",");
+    sb.append("\"errorMessage\":").append(quote(nzs(jobDoc.getString("errorMessage"))));
+    sb.append("}");
+    sb.append("}");
+    return sb.toString();
+  }
+
+  private void appendRunHeader(StringBuilder sb, Document runDoc) {
+    sb.append("\"pipeline\":").append(quote(nzs(runDoc.getString("pipeline")))).append(",");
+    sb.append("\"runNo\":").append(nzi(runDoc.getInteger("runNo"))).append(",");
+    sb.append("\"status\":").append(quote(nzs(runDoc.getString("status")))).append(",");
+    sb.append("\"start\":").append(quote(fmtDate(runDoc.getDate("startTime")))).append(",");
+    sb.append("\"end\":").append(quote(fmtDate(runDoc.getDate("endTime"))));
+  }
+
+  // ---------------- helpers ----------------
+
+  private static void writeJson(HttpExchange ex, int code, String body) throws IOException {
     byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
-    ex.getResponseHeaders().set("Content-Type", "text/plain; charset=utf-8");
+    ex.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
     ex.sendResponseHeaders(code, bytes.length);
     ex.getResponseBody().write(bytes);
     ex.close();
@@ -102,5 +215,32 @@ public class ReportHandler implements HttpHandler {
       map.put(k, v);
     }
     return map;
+  }
+
+  private static String quote(String s) {
+    if (s == null) return "null";
+    return "\"" + s
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+        .replace("\n", "\\n")
+        .replace("\r", "\\r") + "\"";
+  }
+
+  private static String fmtDate(Date d) {
+    if (d == null) return "";
+    OffsetDateTime odt = d.toInstant().atZone(ZoneId.systemDefault()).toOffsetDateTime();
+    return FMT.format(odt);
+  }
+
+  private static String nzs(String s) {
+    return s == null ? "" : s;
+  }
+
+  private static String nzi(Integer i) {
+    return i == null ? "0" : String.valueOf(i);
+  }
+
+  private static String nzb(Boolean b) {
+    return b == null ? "false" : String.valueOf(b);
   }
 }

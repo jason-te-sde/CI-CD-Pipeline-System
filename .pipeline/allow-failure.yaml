@@ -1,0 +1,117 @@
+pipeline:
+  name: sprint6-allowed-failure-demo
+  description: demo pipeline for failures key with same-stage needs only
+
+stages:
+  - prepare
+  - build
+  - test
+  - release
+
+fetch-source:
+  stage: prepare
+  image: ubuntu:latest
+  script:
+    - echo "Fetching source code..."
+    - pwd
+    - ls
+
+check-environment:
+  stage: prepare
+  image: ubuntu:latest
+  script:
+    - echo "Checking environment..."
+    - sleep 1
+
+restore-cache:
+  stage: prepare
+  image: ubuntu:latest
+  needs:
+    - fetch-source
+  script:
+    - echo "Restoring cache..."
+    - sleep 1
+
+compile-backend:
+  stage: build
+  image: ubuntu:latest
+  script:
+    - echo "Compiling backend..."
+    - sleep 1
+
+compile-frontend:
+  stage: build
+  image: ubuntu:latest
+  script:
+    - echo "Compiling frontend..."
+    - sleep 1
+
+bundle-assets:
+  stage: build
+  image: ubuntu:latest
+  needs:
+    - compile-frontend
+  script:
+    - echo "Bundling frontend assets..."
+    - sleep 1
+
+package-binaries:
+  stage: build
+  image: ubuntu:latest
+  needs:
+    - compile-backend
+  script:
+    - echo "Packaging backend binaries..."
+    - sleep 1
+
+unit-test:
+  stage: test
+  image: ubuntu:latest
+  script:
+    - echo "Running unit tests..."
+    - sleep 1
+
+integration-test:
+  stage: test
+  image: ubuntu:latest
+  needs:
+    - unit-test
+  script:
+    - echo "Running integration tests..."
+    - sleep 1
+
+coverage-report:
+  stage: test
+  image: ubuntu:latest
+  needs:
+    - unit-test
+  script:
+    - echo "Generating coverage report..."
+    - sleep 1
+    - exit 1
+  failures: true
+
+security-scan:
+  stage: test
+  image: ubuntu:latest
+  needs:
+    - integration-test
+  script:
+    - echo "Running security scan..."
+    - sleep 1
+
+package-release:
+  stage: release
+  image: ubuntu:latest
+  script:
+    - echo "Packaging release..."
+    - sleep 1
+
+publish-artifacts:
+  stage: release
+  image: ubuntu:latest
+  needs:
+    - package-release
+  script:
+    - echo "Publishing artifacts..."
+    - sleep 1

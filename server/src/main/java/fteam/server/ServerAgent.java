@@ -1,6 +1,8 @@
 package fteam.server;
 
+import fteam.engine.WorkerManager;
 import fteam.server.handler.DryrunHandler;
+import fteam.server.handler.ReportHandler;
 import fteam.server.handler.RunHandler;
 import java.net.InetSocketAddress;
 
@@ -12,9 +14,13 @@ public class ServerAgent {
   public void start() throws Exception {
 
     HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
-    server.createContext("/verify", new VerifyHandler());
-    server.createContext("/dryrun", new DryrunHandler());
-    server.createContext("/run", new RunHandler());
+    WorkerManager wm = new WorkerManager();
+    server.createContext("/api/pipelines/verify", new VerifyHandler());
+    server.createContext("/api/pipelines/dryrun", new DryrunHandler());
+    server.createContext("/api/pipelines/run", new RunHandler(wm));
+    server.createContext("/api/pipelines/report", new ReportHandler());
+
+    server.setExecutor(null);
     server.start();
     System.out.println("Server started on 8080");
   }
