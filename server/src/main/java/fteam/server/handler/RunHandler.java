@@ -1,6 +1,8 @@
 package fteam.server.handler;
 
+import fteam.engine.WorkerManager;
 import fteam.engine.git.GitUtil;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.io.File;
@@ -9,14 +11,38 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 
 import fteam.engine.PipelineConfig;
-import fteam.engine.RunWorker;
+import java.util.List;
 
 public class RunHandler implements HttpHandler {
+
+  private final WorkerManager wm;
+
+  public RunHandler(WorkerManager wm) {
+    this.wm = wm;
+  }
+  private static String toJsonArray(List<String> messages) {
+    StringBuilder sb = new StringBuilder("[");
+    for (int i = 0; i < messages.size(); i++) {
+      if (i > 0) sb.append(",");
+      sb.append("\"").append(escape(messages.get(i))).append("\"");
+    }
+    sb.append("]");
+    return sb.toString();
+  }
+
+  private static String escape(String s) {
+    return s == null ? "" : s
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+        .replace("\n", "\\n")
+        .replace("\r", "\\r");
+  }
 
   @Override
   public void handle(HttpExchange exchange) throws IOException {
     String query = exchange.getRequestURI().getQuery();
     System.out.println("RUN query=" + exchange.getRequestURI().getQuery());
+
     String file = getQueryParam(query, "file");
     String repo = getQueryParam(query, "repo");
     String branch = getQueryParam(query, "branch");
@@ -34,7 +60,6 @@ public class RunHandler implements HttpHandler {
       return;
     }
 
-    // ✅ Sprint3 spec: forbid switching branch/commit
     try {
       String currentBranch = GitUtil.currentBranch(new File(repo));
       String currentCommit = GitUtil.currentCommit(new File(repo));
@@ -64,13 +89,29 @@ public class RunHandler implements HttpHandler {
       return;
     }
 
-    RunWorker worker = RunWorker.fromFileString(file, new File(repo));
-    worker.run();
+    int id = -1;
+    try {
+      id = wm.getRunWorker(file, repo, commit, branch);
 
-    String resp = "{ \"valid\": true, \"messages\": " + worker.getMessages().toString() + " }";
-    writeJson(exchange, 200, resp);
+      while (!wm.getWorkerStatus(id)) {
+        try {
+          Thread.sleep(5);
+        } catch (InterruptedException ie) {
+          Thread.currentThread().interrupt();
+          writeJson(exchange, 500, "{ \"error\": \"interrupted while waiting for run worker\" }");
+          return;
+        }
+      }
+
+      String resp = "{ \"valid\": true, \"messages\": " + toJsonArray(wm.getWorkerMessages(id)) + " }";
+      wm.removeWorker(id);
+      writeJson(exchange, 200, resp);
+
+    } catch (Exception e) {
+      if (id != -1) wm.removeWorker(id);
+      writeJson(exchange, 500, "{ \"error\": \"server error: " + e.getMessage() + "\" }");
+    }
   }
-  // --- helpers ---
 
   private static void writeJson(HttpExchange exchange, int code, String json) throws IOException {
     byte[] bytes = json.getBytes(StandardCharsets.UTF_8);

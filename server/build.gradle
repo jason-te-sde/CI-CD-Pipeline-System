@@ -108,7 +108,7 @@ java {
 
 application {
     // Define the main class for the application.
-    mainClass = 'fteam.server.Main'
+    mainClass = 'fteam.server.ServerMain'
 }
 
 tasks.named('test') {
