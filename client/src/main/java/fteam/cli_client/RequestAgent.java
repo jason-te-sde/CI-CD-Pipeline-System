@@ -22,9 +22,19 @@ public class RequestAgent {
     request(url);
   }
 
+  public static void postVerifyWorker(String yamlContent) {
+    String url = BASE_URL + "/api/pipelines/verify";
+    post(url, yamlContent);
+  }
+
   public static void requestDryrunWorker(String filePath) {
     String url = BASE_URL + "/api/pipelines/dryrun?file=" + enc(filePath);
     request(url);
+  }
+
+  public static void postDryrunWorker(String yamlContent) {
+    String url = BASE_URL + "/api/pipelines/dryrun";
+    post(url, yamlContent);
   }
 
   public static void requestRunWorker(String filePath, String repo, String branch, String commit) {
@@ -60,6 +70,26 @@ public class RequestAgent {
     HttpRequest request = HttpRequest.newBuilder()
         .uri(URI.create(url))
         .GET()
+        .build();
+
+    try {
+      HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+
+      MESSAGES.add(response.body());
+
+    } catch (IOException | InterruptedException e) {
+      MESSAGES.add("ERROR: " + e.getMessage());
+      Thread.currentThread().interrupt();
+    }
+  }
+
+  private static void post(String url, String body) {
+    MESSAGES.clear();
+
+    HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create(url))
+        .header("Content-Type", "text/plain; charset=utf-8")
+        .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
         .build();
 
     try {
