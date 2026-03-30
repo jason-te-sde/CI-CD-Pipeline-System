@@ -5,7 +5,6 @@ COPY gradlew settings.gradle ./
 COPY gradle/ gradle/
 COPY server/ server/
 COPY client/ client/
-COPY config/ config/
 COPY gradle/libs.versions.toml gradle/libs.versions.toml
 RUN chmod +x gradlew && ./gradlew :server:jar --no-daemon
 
