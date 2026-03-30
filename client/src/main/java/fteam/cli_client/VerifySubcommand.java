@@ -55,8 +55,9 @@ public class VerifySubcommand implements Callable<Integer> {
           try {
             System.out.println("Verifying " + file.getName() + "...\n");
 
+            String yamlContent = Files.readString(file.toPath());
             RequestAgent.MESSAGES.clear();
-            RequestAgent.requestVerifyWorker(file.toPath().toAbsolutePath().normalize().toString());
+            RequestAgent.postVerifyWorker(yamlContent);
 
             for (String msg : RequestAgent.MESSAGES) {
               sb.append("\t- ").append(msg).append("\n");
@@ -78,8 +79,9 @@ public class VerifySubcommand implements Callable<Integer> {
       try {
         System.out.println("Verifying " + file.getName() + "...\n");
 
+        String yamlContent = Files.readString(path);
         RequestAgent.MESSAGES.clear();
-        RequestAgent.requestVerifyWorker(path.toString());
+        RequestAgent.postVerifyWorker(yamlContent);
 
         for (String msg : RequestAgent.MESSAGES) {
           sb.append("\t- ").append(msg).append("\n");

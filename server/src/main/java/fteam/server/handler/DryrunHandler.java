@@ -17,11 +17,29 @@ public class DryrunHandler implements HttpHandler {
 
   @Override
   public void handle(HttpExchange exchange) throws IOException {
-    if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
+    String method = exchange.getRequestMethod();
+
+    if ("POST".equalsIgnoreCase(method)) {
+      handlePost(exchange);
+    } else if ("GET".equalsIgnoreCase(method)) {
+      handleGet(exchange);
+    } else {
       sendJson(exchange, 405, "{\"error\":\"Method Not Allowed\"}");
+    }
+  }
+
+  private void handlePost(HttpExchange exchange) throws IOException {
+    String yamlContent = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+
+    if (yamlContent.isBlank()) {
+      sendJson(exchange, 400, "{\"error\":\"request body is empty\"}");
       return;
     }
 
+    sendJson(exchange, 200, buildDryrunResponse(PipelineConfig.fromYamlString(yamlContent)));
+  }
+
+  private void handleGet(HttpExchange exchange) throws IOException {
     Map<String, String> params = parseQuery(exchange.getRequestURI().getQuery());
     String content = params.get("file");
 
@@ -30,8 +48,10 @@ public class DryrunHandler implements HttpHandler {
       return;
     }
 
-    PipelineConfig cfg = PipelineConfig.fromFile(content);
+    sendJson(exchange, 200, buildDryrunResponse(PipelineConfig.fromFile(content)));
+  }
 
+  private String buildDryrunResponse(PipelineConfig cfg) {
     StringBuilder resp = new StringBuilder();
 
     if (!cfg.isvalidConfig()) {
@@ -58,7 +78,7 @@ public class DryrunHandler implements HttpHandler {
       resp.append("]}");
     }
 
-    sendJson(exchange, 200, resp.toString());
+    return resp.toString();
   }
 
   private void sendJson(HttpExchange exchange, int statusCode, String body) throws IOException {

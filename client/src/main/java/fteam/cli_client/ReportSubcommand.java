@@ -69,7 +69,7 @@ public class ReportSubcommand implements Callable<Integer> {
     }
 
     RequestAgent.MESSAGES.clear();
-    RequestAgent.requestReportWorker(pipelineName, run, st, job);
+    RequestAgent.getReportByPath(pipelineName, run, st, job);
 
     for (String s : RequestAgent.MESSAGES) {
       System.out.println(s);

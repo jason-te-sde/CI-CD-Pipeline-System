@@ -39,8 +39,16 @@ public class DryrunSubcommand implements Callable<Integer> {
       return 1;
     }
 
+    String yamlContent;
+    try {
+      yamlContent = Files.readString(path);
+    } catch (Exception e) {
+      System.err.println("Error: Cannot read file " + path + ": " + e.getMessage());
+      return 1;
+    }
+
     RequestAgent.MESSAGES.clear();
-    RequestAgent.requestDryrunWorker(path.toString());
+    RequestAgent.postDryrunWorker(yamlContent);
 
     System.out.println("Dryrun results of " + path + " are as follows:");
     for (String s : RequestAgent.MESSAGES) {
