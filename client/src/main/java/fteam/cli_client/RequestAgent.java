@@ -72,6 +72,25 @@ public class RequestAgent {
     request(url.toString());
   }
 
+  public static void getReportByPath(
+      String pipelineName, String runNo, String stageName, String jobName) {
+
+    StringBuilder url = new StringBuilder(
+        BASE_URL + "/api/pipelines/" + enc(pipelineName) + "/runs");
+
+    if (runNo != null && !runNo.isBlank()) {
+      url.append("/").append(enc(runNo));
+    }
+    if (stageName != null && !stageName.isBlank()) {
+      url.append("/").append(enc(stageName));
+    }
+    if (jobName != null && !jobName.isBlank()) {
+      url.append("/").append(enc(jobName));
+    }
+
+    request(url.toString());
+  }
+
   private static void request(String url) {
     MESSAGES.clear();
 

@@ -2,6 +2,7 @@ package fteam.server;
 
 import fteam.engine.WorkerManager;
 import fteam.server.handler.DryrunHandler;
+import fteam.server.handler.PipelineRouter;
 import fteam.server.handler.ReportHandler;
 import fteam.server.handler.RunHandler;
 import java.net.InetSocketAddress;
@@ -19,6 +20,7 @@ public class ServerAgent {
     server.createContext("/api/pipelines/dryrun", new DryrunHandler());
     server.createContext("/api/pipelines/run", new RunHandler(wm));
     server.createContext("/api/pipelines/report", new ReportHandler());
+    server.createContext("/api/pipelines/", new PipelineRouter());
 
     server.setExecutor(null);
     server.start();
