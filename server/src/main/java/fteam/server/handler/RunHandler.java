@@ -40,8 +40,43 @@ public class RunHandler implements HttpHandler {
 
   @Override
   public void handle(HttpExchange exchange) throws IOException {
+    String method = exchange.getRequestMethod();
+
+    if ("POST".equalsIgnoreCase(method)) {
+      handlePost(exchange);
+    } else if ("GET".equalsIgnoreCase(method)) {
+      handleGet(exchange);
+    } else {
+      writeJson(exchange, 405, "{ \"error\": \"Method Not Allowed\" }");
+    }
+  }
+
+  private void handlePost(HttpExchange exchange) throws IOException {
     String query = exchange.getRequestURI().getQuery();
-    System.out.println("RUN query=" + exchange.getRequestURI().getQuery());
+    String repo = getQueryParam(query, "repo");
+    String branch = getQueryParam(query, "branch");
+    String commit = getQueryParam(query, "commit");
+
+    if (branch == null || branch.isEmpty()) branch = "main";
+    if (commit == null || commit.isEmpty()) commit = "latest";
+
+    if (repo == null || repo.isEmpty()) {
+      writeJson(exchange, 400, "{ \"error\": \"missing query param: repo\" }");
+      return;
+    }
+
+    String yamlContent = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+    if (yamlContent.isBlank()) {
+      writeJson(exchange, 400, "{ \"error\": \"request body is empty\" }");
+      return;
+    }
+
+    executeRun(exchange, yamlContent, repo, branch, commit);
+  }
+
+  private void handleGet(HttpExchange exchange) throws IOException {
+    String query = exchange.getRequestURI().getQuery();
+    System.out.println("RUN query=" + query);
 
     String file = getQueryParam(query, "file");
     String repo = getQueryParam(query, "repo");
@@ -60,6 +95,11 @@ public class RunHandler implements HttpHandler {
       return;
     }
 
+    executeRun(exchange, file, repo, branch, commit);
+  }
+
+  private void executeRun(HttpExchange exchange, String content,
+      String repo, String branch, String commit) throws IOException {
     try {
       String currentBranch = GitUtil.currentBranch(new File(repo));
       String currentCommit = GitUtil.currentCommit(new File(repo));
@@ -82,16 +122,16 @@ public class RunHandler implements HttpHandler {
       return;
     }
 
-    PipelineConfig cfg = PipelineConfig.fromFile(file);
+    PipelineConfig cfg = PipelineConfig.fromFile(content);
     if (!cfg.isvalidConfig()) {
-      String resp = "{ \"valid\": false, \"messages\": " + cfg.getVerificationMsg().toString() + " }";
+      String resp = "{ \"valid\": false, \"messages\": " + toJsonArray(cfg.getVerificationMsg()) + " }";
       writeJson(exchange, 200, resp);
       return;
     }
 
     int id = -1;
     try {
-      id = wm.getRunWorker(file, repo, commit, branch);
+      id = wm.getRunWorker(content, repo, commit, branch);
 
       while (!wm.getWorkerStatus(id)) {
         try {

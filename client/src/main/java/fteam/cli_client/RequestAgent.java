@@ -46,6 +46,14 @@ public class RequestAgent {
     request(url);
   }
 
+  public static void postRunWorker(String yamlContent, String repo, String branch, String commit) {
+    String url = BASE_URL
+        + "/api/pipelines/run?repo=" + enc(repo)
+        + "&branch=" + enc(branch)
+        + "&commit=" + enc(commit);
+    post(url, yamlContent);
+  }
+
   public static void requestReportWorker(
       String pipelineName, String runNo, String stageName, String jobName) {
 

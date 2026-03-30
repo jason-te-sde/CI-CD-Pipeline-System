@@ -75,7 +75,13 @@ public class RunSubcommand implements Callable<Integer> {
       return 1;
     }
 
-    String pipelinePath = pipelineFilePath.toString();
+    String yamlContent;
+    try {
+      yamlContent = Files.readString(pipelineFilePath);
+    } catch (Exception e) {
+      System.err.println("Error: Cannot read file " + pipelineFilePath + ": " + e.getMessage());
+      return 1;
+    }
 
     String repoPath = repo;
     if (repoPath == null || repoPath.isBlank()) {
@@ -83,7 +89,7 @@ public class RunSubcommand implements Callable<Integer> {
     }
 
     RequestAgent.MESSAGES.clear();
-    RequestAgent.requestRunWorker(pipelinePath, repoPath, branch, commit);
+    RequestAgent.postRunWorker(yamlContent, repoPath, branch, commit);
 
     for (String s : RequestAgent.MESSAGES) {
       System.out.println(s);
