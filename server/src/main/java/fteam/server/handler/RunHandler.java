@@ -4,6 +4,7 @@ import fteam.engine.WorkerManager;
 import fteam.engine.git.GitUtil;
 
 import java.io.IOException;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.io.File;
 
@@ -165,7 +166,8 @@ public class RunHandler implements HttpHandler {
     if (query == null) return null;
     for (String part : query.split("&")) {
       String[] kv = part.split("=", 2);
-      if (kv.length == 2 && kv[0].equals(key)) return kv[1];
+      if (kv.length == 2 && kv[0].equals(key))
+        return URLDecoder.decode(kv[1], StandardCharsets.UTF_8);
     }
     return null;
   }
