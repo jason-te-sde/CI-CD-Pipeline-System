@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: server-configmap
+data:
+  mongo-uri: "mongodb://admin:password@mongo-service:27017"
+  mongo-db: "cicd"
