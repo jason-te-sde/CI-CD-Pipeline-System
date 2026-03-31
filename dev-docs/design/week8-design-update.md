@@ -24,12 +24,12 @@ GET /api/pipelines/report?pipeline=name&run=1&stage=test&job=compile
 **verify, dryrun, run** — Changed to `POST` with YAML content in the request body:
 
 ```
-POST /api/pipelines/verify      Body: <yaml content>
-POST /api/pipelines/dryrun      Body: <yaml content>
-POST /api/pipelines/run?repo=...&branch=...&commit=...    Body: <yaml content>
+POST /api/pipelines/verify                                  Body: <yaml content>
+POST /api/pipelines/dryrun                                  Body: <yaml content>
+POST /api/pipelines/run?branch=...&commit=...[&repo=...]    Body: <yaml content>
 ```
 
-The client reads the pipeline file locally and sends its content over HTTP. The server parses the YAML string directly via `PipelineConfig.fromYamlString()`.
+The client reads the pipeline file locally and sends its content over HTTP. The server parses the YAML string directly via `PipelineConfig.fromYamlString()`. In k8s mode, `repo` is optional — the server uses PVC workspace instead of a local repo directory.
 
 **report** — Changed to path-based routing with a new `PipelineRouter` handler:
 
@@ -54,7 +54,7 @@ All old GET endpoints remain functional. New POST/path-based endpoints are added
 
 ---
 
-## Change 2: Kubernetes Deployment Architecture (PR #104)
+## Change 2: Kubernetes Deployment Architecture (PR #104, #108)
 
 ### Deployment topology
 
@@ -79,7 +79,7 @@ Multi-stage build:
 ### Pipeline job execution (dual mode)
 
 The server auto-detects its environment:
-- **Local mode**: uses `DockerJobExecutor` — creates Docker containers via Docker daemon (unchanged from original)
+- **Local mode**: uses `DockerJobExecutor` — creates Docker containers via Docker daemon
 - **k8s mode**: uses `KubernetesJobExecutor` — creates native k8s Jobs with PVC workspace sharing
 
 Detection: checks if `/var/run/secrets/kubernetes.io/serviceaccount/token` exists (only present inside k8s Pods).
@@ -104,11 +104,3 @@ All k8s manifests are templatized with `{{ .Release.Name }}` prefixes and config
 ### CLI environment variable
 
 `RequestAgent.java` reads `CICD_SERVER_URL` environment variable (defaults to `http://localhost:8080`), allowing the CLI to connect to the server running in Kubernetes.
-
-### Summary of removed workarounds
-
-With native k8s Jobs, the following are no longer needed:
-- ~~Docker socket mount (`/var/run/docker.sock`)~~
-- ~~`minikube mount $(pwd):/repo`~~
-- ~~`git` installation in Dockerfile~~
-- ~~`CICD_REPO_PATH` environment variable~~
