@@ -27,6 +27,7 @@ public class Job implements Runnable {
 
   // ========== Execution context ==========
   private File repoDir;
+  private String pvcName;
   private JobExecutionCallback callback;
 
   public enum JobStatus {
@@ -82,9 +83,16 @@ public class Job implements Runnable {
     }
 
     if (image != null && !image.isBlank()) {
-      log("Running job in Docker image: " + image);
-      DockerJobExecutor executor = new DockerJobExecutor();
-      int exitCode = executor.runJob(image, scripts, repoDir);
+      int exitCode;
+      if (KubernetesJobExecutor.isInCluster() && pvcName != null) {
+        log("Running job as k8s Job: " + image);
+        KubernetesJobExecutor executor = new KubernetesJobExecutor();
+        exitCode = executor.runJob(image, scripts, pvcName, name);
+      } else {
+        log("Running job in Docker image: " + image);
+        DockerJobExecutor executor = new DockerJobExecutor();
+        exitCode = executor.runJob(image, scripts, repoDir);
+      }
       if (exitCode != 0) {
         throw new Exception("Command failed with exit code: " + exitCode);
       }
@@ -161,6 +169,10 @@ public class Job implements Runnable {
   // ========== Setters for execution context ==========
   public void setRepoDir(File repoDir) {
     this.repoDir = repoDir;
+  }
+
+  public void setPvcName(String pvcName) {
+    this.pvcName = pvcName;
   }
 
   public void setCallback(JobExecutionCallback callback) {

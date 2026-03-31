@@ -26,8 +26,12 @@ public class DockerJobExecutor {
       return 0;
     }
 
-    // 1. pull image
-    docker.pullImageCmd(image).start().awaitCompletion();
+    // 1. pull image (fallback to local image if pull fails)
+    try {
+      docker.pullImageCmd(image).start().awaitCompletion();
+    } catch (Exception e) {
+      System.out.println("WARN: image pull failed (" + e.getMessage() + "), trying local image");
+    }
 
     // 2. merge scripts into one shell command
     String joined = String.join(" && ", scripts);

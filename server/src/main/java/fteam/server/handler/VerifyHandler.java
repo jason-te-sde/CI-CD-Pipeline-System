@@ -15,11 +15,34 @@ public class VerifyHandler implements HttpHandler {
 
   @Override
   public void handle(HttpExchange exchange) throws IOException {
-    if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
+    String method = exchange.getRequestMethod();
+
+    if ("POST".equalsIgnoreCase(method)) {
+      handlePost(exchange);
+    } else if ("GET".equalsIgnoreCase(method)) {
+      handleGet(exchange);
+    } else {
       writeJson(exchange, 405, "{ \"error\": \"Method Not Allowed\" }");
+    }
+  }
+
+  private void handlePost(HttpExchange exchange) throws IOException {
+    String yamlContent = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+
+    if (yamlContent.isBlank()) {
+      writeJson(exchange, 400, "{ \"error\": \"request body is empty\" }");
       return;
     }
 
+    PipelineConfig cfg = PipelineConfig.fromYamlString(yamlContent);
+
+    String resp = "{ \"valid\": " + cfg.isvalidConfig()
+        + ", \"messages\": " + toJsonArray(cfg.getVerificationMsg()) + " }";
+
+    writeJson(exchange, 200, resp);
+  }
+
+  private void handleGet(HttpExchange exchange) throws IOException {
     Map<String, String> params = parseQuery(exchange.getRequestURI().getRawQuery());
     String file = params.get("file");
 

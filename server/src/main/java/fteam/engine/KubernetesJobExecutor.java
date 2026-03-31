@@ -1,0 +1,152 @@
+package fteam.engine;
+
+import io.kubernetes.client.openapi.ApiClient;
+import io.kubernetes.client.openapi.ApiException;
+import io.kubernetes.client.openapi.Configuration;
+import io.kubernetes.client.openapi.apis.BatchV1Api;
+import io.kubernetes.client.openapi.apis.CoreV1Api;
+import io.kubernetes.client.openapi.models.*;
+import io.kubernetes.client.util.Config;
+
+import java.io.File;
+import java.util.List;
+import java.util.Map;
+
+public class KubernetesJobExecutor {
+
+  private static final String NAMESPACE = "default";
+  private final BatchV1Api batchApi;
+  private final CoreV1Api coreApi;
+
+  public KubernetesJobExecutor() throws Exception {
+    ApiClient client = Config.defaultClient();
+    Configuration.setDefaultApiClient(client);
+    this.batchApi = new BatchV1Api(client);
+    this.coreApi = new CoreV1Api(client);
+  }
+
+  /**
+   * Check if running inside a k8s cluster.
+   */
+  public static boolean isInCluster() {
+    return new File("/var/run/secrets/kubernetes.io/serviceaccount/token").exists();
+  }
+
+  /**
+   * Run a pipeline job as a k8s Job.
+   *
+   * @param image     container image (e.g., alpine:3.21)
+   * @param scripts   shell commands to execute
+   * @param pvcName   PVC name for workspace mount
+   * @param jobLabel  unique label for this job (e.g., "compile")
+   * @return exit code (0 = success)
+   */
+  public int runJob(String image, List<String> scripts, String pvcName, String jobLabel)
+      throws Exception {
+    if (image == null || image.isBlank()) {
+      throw new IllegalArgumentException("Job image is required");
+    }
+    if (scripts == null || scripts.isEmpty()) {
+      return 0;
+    }
+
+    String joined = String.join(" && ", scripts);
+    String jobName = "cicd-job-" + jobLabel + "-" + System.currentTimeMillis();
+
+    V1Job job = new V1Job()
+        .apiVersion("batch/v1")
+        .kind("Job")
+        .metadata(new V1ObjectMeta()
+            .name(jobName)
+            .namespace(NAMESPACE)
+            .labels(Map.of("cicd-job", jobLabel)))
+        .spec(new V1JobSpec()
+            .backoffLimit(0)
+            .template(new V1PodTemplateSpec()
+                .spec(new V1PodSpec()
+                    .restartPolicy("Never")
+                    .containers(List.of(new V1Container()
+                        .name("job")
+                        .image(image)
+                        .command(List.of("sh", "-c", joined))
+                        .workingDir("/workspace")
+                        .volumeMounts(List.of(new V1VolumeMount()
+                            .name("workspace")
+                            .mountPath("/workspace")))))
+                    .volumes(List.of(new V1Volume()
+                        .name("workspace")
+                        .persistentVolumeClaim(new V1PersistentVolumeClaimVolumeSource()
+                            .claimName(pvcName)))))));
+
+    try {
+      // Create the Job
+      batchApi.createNamespacedJob(NAMESPACE, job).execute();
+
+      // Wait for completion
+      int exitCode = waitForJob(jobName);
+
+      return exitCode;
+
+    } finally {
+      // Cleanup: delete the Job and its Pod
+      try {
+        batchApi.deleteNamespacedJob(jobName, NAMESPACE)
+            .propagationPolicy("Foreground")
+            .execute();
+      } catch (ApiException ignore) {
+      }
+    }
+  }
+
+  /**
+   * Create a PVC for workspace sharing between pipeline jobs.
+   */
+  public String createWorkspacePvc(String runId) throws Exception {
+    String pvcName = "workspace-" + runId;
+
+    V1PersistentVolumeClaim pvc = new V1PersistentVolumeClaim()
+        .apiVersion("v1")
+        .kind("PersistentVolumeClaim")
+        .metadata(new V1ObjectMeta()
+            .name(pvcName)
+            .namespace(NAMESPACE))
+        .spec(new V1PersistentVolumeClaimSpec()
+            .accessModes(List.of("ReadWriteOnce"))
+            .resources(new V1VolumeResourceRequirements()
+                .requests(Map.of("storage", new io.kubernetes.client.custom.Quantity("100Mi")))));
+
+    coreApi.createNamespacedPersistentVolumeClaim(NAMESPACE, pvc).execute();
+    return pvcName;
+  }
+
+  /**
+   * Delete workspace PVC after pipeline run finishes.
+   */
+  public void deleteWorkspacePvc(String pvcName) {
+    try {
+      coreApi.deleteNamespacedPersistentVolumeClaim(pvcName, NAMESPACE).execute();
+    } catch (ApiException ignore) {
+    }
+  }
+
+  /**
+   * Poll k8s Job until it completes. Return exit code.
+   */
+  private int waitForJob(String jobName) throws Exception {
+    while (true) {
+      V1Job job = batchApi.readNamespacedJob(jobName, NAMESPACE).execute();
+      V1JobStatus status = job.getStatus();
+
+      if (status != null) {
+        if (status.getSucceeded() != null && status.getSucceeded() > 0) {
+          return 0;
+        }
+        if (status.getFailed() != null && status.getFailed() > 0) {
+          return 1;
+        }
+      }
+
+      Thread.sleep(500);
+    }
+  }
+}
