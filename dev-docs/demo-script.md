@@ -8,11 +8,13 @@ Total time: ~10 min
 
 **[Screen: GitHub Issues or sprint board]**
 
-> This week I worked on 8 issues, split into two parts.
+> This week I worked on 9 issues, split into three parts.
 >
 > Part 1 (Issues #95-98): We had a bug in our API design. All four endpoints — verify, dryrun, run, and report — used GET requests and sent local file paths as query parameters. For example, the client would send `GET /verify?file=/Users/me/project/.pipeline/success.yaml` to the server. This works fine when client and server are on the same machine, but when we deploy the server into Kubernetes, the container has no access to the client's local filesystem. So we migrated all endpoints to use proper RESTful methods — POST with file content in the body for verify, dryrun, and run, and path-based routing for report.
 >
 > Part 2 (Issues #99-102): We containerized the server with Docker, wrote Kubernetes manifests, packaged them as a Helm chart, and added an environment variable so the CLI can point to a remote server.
+>
+> Part 3 (Issue #107): We replaced Docker-based pipeline execution with native k8s Jobs. The server now auto-detects its environment — locally it uses Docker containers, in k8s it creates Job Pods with a shared PVC workspace. No Docker socket mounts or host directory mounts needed.
 >
 > Let me walk through the code changes.
 
@@ -252,10 +254,10 @@ helm uninstall cicd
 kubectl get all
 ```
 
-> One `helm uninstall` command cleaned up all 6 Kubernetes resources. That's the power of Helm — deploy, manage, and clean up your entire application as a single unit.
+> One `helm uninstall` command cleaned up all Kubernetes resources — Deployments, Services, ConfigMap, Secret, and RBAC. That's the power of Helm — deploy, manage, and clean up your entire application as a single unit.
 
 ---
 
 ## Part 5: Wrap-up (15 sec)
 
-> To summarize: this week we fixed the API to send file content instead of file paths, making the system deployable across machines. We containerized the server, wrote Kubernetes manifests, and packaged them as a Helm chart. The system is now fully functional on Kubernetes with all four commands working end-to-end.
+> To summarize: this week we fixed the API to send file content instead of file paths, making the system deployable across machines. We containerized the server, wrote Kubernetes manifests, and packaged them as a Helm chart. We also replaced Docker-based job execution with native k8s Jobs — the server auto-detects its environment and uses the right executor, so the same image works both locally and in k8s. All four commands work end-to-end on Kubernetes with no host-level workarounds.
