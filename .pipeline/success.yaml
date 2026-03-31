@@ -9,7 +9,7 @@ stages:
 
 compile:
   stage: build
-  image: alpine
+  image: alpine:3.21
   script:
     - mkdir -p build
     - printf '#!/usr/bin/env bash\necho hello\n' > build/app.sh
@@ -17,7 +17,7 @@ compile:
 
 unit-test:
   stage: test
-  image: alpine
+  image: alpine:3.21
   script:
     - test -f build/app.sh
     - ./build/app.sh
@@ -26,14 +26,14 @@ integration-test:
   stage: test
   needs:
     - unit-test
-  image: alpine
+  image: alpine:3.21
   script:
     - mkdir -p reports
     - echo "integration test passed" > reports/result.txt
 
 deploy-prod:
   stage: deploy
-  image: alpine
+  image: alpine:3.21
   script:
     - mkdir -p deploy
     - cp build/app.sh deploy/
