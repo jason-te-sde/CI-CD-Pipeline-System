@@ -32,7 +32,8 @@ public class RunWorker extends Worker {
       return;
     }
 
-    if (repoDir == null || !repoDir.exists() || !repoDir.isDirectory()) {
+    if (!KubernetesJobExecutor.isInCluster()
+        && (repoDir == null || !repoDir.exists() || !repoDir.isDirectory())) {
       addMessage("ERROR: Repository directory is invalid: " + repoDir);
       setWorkDone();
       return;
