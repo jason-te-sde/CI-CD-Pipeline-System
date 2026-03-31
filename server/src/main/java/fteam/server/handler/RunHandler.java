@@ -61,6 +61,11 @@ public class RunHandler implements HttpHandler {
     if (branch == null || branch.isEmpty()) branch = "main";
     if (commit == null || commit.isEmpty()) commit = "latest";
 
+    String envRepo = System.getenv("CICD_REPO_PATH");
+    if (envRepo != null && !envRepo.isBlank()) {
+      repo = envRepo;
+    }
+
     if (repo == null || repo.isEmpty()) {
       writeJson(exchange, 400, "{ \"error\": \"missing query param: repo\" }");
       return;

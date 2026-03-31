@@ -10,6 +10,9 @@ RUN chmod +x gradlew && ./gradlew :server:jar --no-daemon
 
 # ---- runtime stage ----
 FROM eclipse-temurin:21-jre
+RUN apt-get update && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/* \
+    && git config --global --add safe.directory '*'
 WORKDIR /app
 COPY --from=build /app/server/build/libs/server-all.jar app.jar
 EXPOSE 8080
