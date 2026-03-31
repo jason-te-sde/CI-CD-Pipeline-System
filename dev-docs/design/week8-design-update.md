@@ -74,6 +74,17 @@ Multi-stage build:
 | Deployment + Service | `mongo-deployment.yaml` | MongoDB pod + ClusterIP service on :27017 |
 | ConfigMap | `server-configmap.yaml` | `MONGO_URI` and `MONGO_DB` for the server |
 | Deployment + Service | `server-deployment.yaml` | Server pod + NodePort service (30080→8080) |
+| ServiceAccount + Role + RoleBinding | `rbac.yaml` | Grants server permission to create k8s Jobs, Pods, and PVCs |
+
+### Pipeline job execution (dual mode)
+
+The server auto-detects its environment:
+- **Local mode**: uses `DockerJobExecutor` — creates Docker containers via Docker daemon (unchanged from original)
+- **k8s mode**: uses `KubernetesJobExecutor` — creates native k8s Jobs with PVC workspace sharing
+
+Detection: checks if `/var/run/secrets/kubernetes.io/serviceaccount/token` exists (only present inside k8s Pods).
+
+Workspace sharing: a PersistentVolumeClaim (PVC) is created per pipeline run. All job Pods mount the same PVC at `/workspace`, allowing jobs to share files (e.g., `compile` writes `build/app.sh`, `unit-test` reads it). PVC is deleted after the pipeline run finishes.
 
 ### Helm chart (`helm/cicd-chart/`)
 
@@ -93,3 +104,11 @@ All k8s manifests are templatized with `{{ .Release.Name }}` prefixes and config
 ### CLI environment variable
 
 `RequestAgent.java` reads `CICD_SERVER_URL` environment variable (defaults to `http://localhost:8080`), allowing the CLI to connect to the server running in Kubernetes.
+
+### Summary of removed workarounds
+
+With native k8s Jobs, the following are no longer needed:
+- ~~Docker socket mount (`/var/run/docker.sock`)~~
+- ~~`minikube mount $(pwd):/repo`~~
+- ~~`git` installation in Dockerfile~~
+- ~~`CICD_REPO_PATH` environment variable~~

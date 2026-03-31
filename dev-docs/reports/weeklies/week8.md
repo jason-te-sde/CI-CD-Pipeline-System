@@ -13,6 +13,7 @@
 | [Issue #100: Write Kubernetes manifests to deploy server and MongoDB to Minikube](https://github.com/CS7580-SEA-SP26/f-team/issues/100)                             | M      | jason-te-sde |
 | [Issue #101: Package Kubernetes manifests as a Helm chart](https://github.com/CS7580-SEA-SP26/f-team/issues/101)                                                   | M      | jason-te-sde |
 | [Issue #102: Support configurable server URL via CICD_SERVER_URL environment variable](https://github.com/CS7580-SEA-SP26/f-team/issues/102)                       | S      | jason-te-sde |
+| [Issue #107: Add k8s Jobs executor for pipeline job execution (dual mode)](https://github.com/CS7580-SEA-SP26/f-team/issues/107)                                   | L      | jason-te-sde |
 
 # Carry over tasks
 

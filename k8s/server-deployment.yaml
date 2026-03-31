@@ -1,3 +1,35 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cicd-server
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cicd-job-manager
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "watch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods", "pods/log"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    verbs: ["create", "get", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cicd-job-manager-binding
+subjects:
+  - kind: ServiceAccount
+    name: cicd-server
+roleRef:
+  kind: Role
+  name: cicd-job-manager
+  apiGroup: rbac.authorization.k8s.io
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -14,6 +46,7 @@ spec:
       labels:
         app: cicd-server
     spec:
+      serviceAccountName: cicd-server
       containers:
         - name: cicd-server
           image: cicd-server:latest
@@ -31,20 +64,6 @@ spec:
                 configMapKeyRef:
                   name: server-configmap
                   key: mongo-db
-            - name: CICD_REPO_PATH
-              value: "/repo"
-          volumeMounts:
-            - name: docker-sock
-              mountPath: /var/run/docker.sock
-            - name: repo
-              mountPath: /repo
-      volumes:
-        - name: docker-sock
-          hostPath:
-            path: /var/run/docker.sock
-        - name: repo
-          hostPath:
-            path: /repo
 ---
 apiVersion: v1
 kind: Service

@@ -14,6 +14,7 @@ spec:
       labels:
         app: {{ .Release.Name }}-cicd-server
     spec:
+      serviceAccountName: {{ .Release.Name }}-cicd-server
       containers:
         - name: cicd-server
           image: {{ .Values.server.image }}
@@ -31,17 +32,3 @@ spec:
                 configMapKeyRef:
                   name: {{ .Release.Name }}-server-configmap
                   key: mongo-db
-            - name: CICD_REPO_PATH
-              value: {{ .Values.volumes.repoMountPath | quote }}
-          volumeMounts:
-            - name: docker-sock
-              mountPath: /var/run/docker.sock
-            - name: repo
-              mountPath: {{ .Values.volumes.repoMountPath }}
-      volumes:
-        - name: docker-sock
-          hostPath:
-            path: {{ .Values.volumes.dockerSock }}
-        - name: repo
-          hostPath:
-            path: {{ .Values.volumes.repoHostPath }}

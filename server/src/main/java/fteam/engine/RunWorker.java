@@ -55,11 +55,31 @@ public class RunWorker extends Worker {
     if (cfg.getDescription() != null && !cfg.getDescription().isEmpty()) {
       addMessage("Description: " + cfg.getDescription());
     }
-    addMessage("Repository: " + repoDir.getAbsolutePath());
+    if (repoDir != null) {
+      addMessage("Repository: " + repoDir.getAbsolutePath());
+    }
     addMessage("");
 
     Job.JobExecutionCallback callback = this::addMessage;
-    JobScheduler scheduler = new JobScheduler(repoDir, callback);
+
+    // k8s mode: create PVC for workspace sharing between jobs
+    KubernetesJobExecutor k8sExecutor = null;
+    String pvcName = null;
+    if (KubernetesJobExecutor.isInCluster()) {
+      try {
+        k8sExecutor = new KubernetesJobExecutor();
+        pvcName = k8sExecutor.createWorkspacePvc("run-" + runNoNum);
+        addMessage("Created k8s workspace PVC: " + pvcName);
+      } catch (Exception e) {
+        addMessage("ERROR: Failed to create workspace PVC: " + e.getMessage());
+        setWorkDone();
+        return;
+      }
+    }
+
+    JobScheduler scheduler = (pvcName != null)
+        ? new JobScheduler(repoDir, pvcName, callback)
+        : new JobScheduler(repoDir, callback);
 
     int totalJobs = cfg.getExcutionSequence().size();
     int successCount = 0;
@@ -187,6 +207,12 @@ public class RunWorker extends Worker {
 
       OffsetDateTime pipelineEnd = OffsetDateTime.now();
       ds.finishRun(pipeline, runNoNum, pipelineEnd, pipelineFailed ? "failed" : "success");
+
+      // Cleanup k8s workspace PVC
+      if (k8sExecutor != null && pvcName != null) {
+        k8sExecutor.deleteWorkspacePvc(pvcName);
+        addMessage("Deleted k8s workspace PVC: " + pvcName);
+      }
 
       setWorkDone();
     }
