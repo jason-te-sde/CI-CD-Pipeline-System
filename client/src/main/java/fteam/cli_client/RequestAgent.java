@@ -14,7 +14,8 @@ public class RequestAgent {
 
   public static final List<String> MESSAGES = new ArrayList<>();
 
-  private static final String BASE_URL = "http://localhost:8080";
+  private static final String BASE_URL =
+      System.getenv().getOrDefault("CICD_SERVER_URL", "http://localhost:8080");
   private static final HttpClient CLIENT = HttpClient.newHttpClient();
 
   public static void requestVerifyWorker(String filePath) {

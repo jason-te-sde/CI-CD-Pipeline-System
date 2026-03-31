@@ -1,0 +1,17 @@
+mongo:
+  image: mongo:7
+  rootUsername: admin
+  rootPassword: password
+  service:
+    port: 27017
+
+server:
+  image: cicd-server:latest
+  imagePullPolicy: Never
+  replicas: 1
+  service:
+    type: NodePort
+    port: 8080
+    nodePort: 30080
+  mongo:
+    db: cicd

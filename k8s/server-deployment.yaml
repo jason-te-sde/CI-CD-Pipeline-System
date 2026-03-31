@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cicd-server
+  labels:
+    app: cicd-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cicd-server
+  template:
+    metadata:
+      labels:
+        app: cicd-server
+    spec:
+      containers:
+        - name: cicd-server
+          image: cicd-server:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8080
+          env:
+            - name: MONGO_URI
+              valueFrom:
+                configMapKeyRef:
+                  name: server-configmap
+                  key: mongo-uri
+            - name: MONGO_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: server-configmap
+                  key: mongo-db
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cicd-server-service
+spec:
+  type: NodePort
+  selector:
+    app: cicd-server
+  ports:
+    - port: 8080
+      targetPort: 8080
+      nodePort: 30080
