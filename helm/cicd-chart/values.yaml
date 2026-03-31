@@ -15,9 +15,3 @@ server:
     nodePort: 30080
   mongo:
     db: cicd
-  repoPath: /repo
-
-volumes:
-  dockerSock: /var/run/docker.sock
-  repoHostPath: /repo
-  repoMountPath: /repo

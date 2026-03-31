@@ -51,33 +51,39 @@ public class WorkerManager {
     WorkerMonitor monitor = new WorkerMonitor();
 
     try {
-      File repoDir = new File(repo);
+      if (KubernetesJobExecutor.isInCluster()) {
+        // k8s mode: skip git check, no local repo needed
+        runWorker = RunWorker.fromFileString(content, null);
+      } else {
+        // Local mode: git check + prepare workspace
+        File repoDir = new File(repo);
 
-      String currentBranch = GitUtil.currentBranch(repoDir);
-      String currentCommit = GitUtil.currentCommit(repoDir);
+        String currentBranch = GitUtil.currentBranch(repoDir);
+        String currentCommit = GitUtil.currentCommit(repoDir);
 
-      if (branch != null && !branch.isEmpty() && !branch.equals(currentBranch)) {
-        monitor.messages.add("ERROR: requested branch " + branch
-            + " but current branch is " + currentBranch + ". Please checkout " + branch + " first.");
-        monitor.status.set(true);
-        Integer id = ("failed-run-" + java.time.Instant.now()).hashCode();
-        workers.put(id, monitor);
-        return id;
+        if (branch != null && !branch.isEmpty() && !branch.equals(currentBranch)) {
+          monitor.messages.add("ERROR: requested branch " + branch
+              + " but current branch is " + currentBranch + ". Please checkout " + branch + " first.");
+          monitor.status.set(true);
+          Integer id = ("failed-run-" + java.time.Instant.now()).hashCode();
+          workers.put(id, monitor);
+          return id;
+        }
+
+        if (commit != null && !commit.isEmpty() && !"latest".equals(commit) && !commit.equals(currentCommit)) {
+          monitor.messages.add("ERROR: requested commit " + commit
+              + " but current HEAD is " + currentCommit + ". Please checkout the requested commit first.");
+          monitor.status.set(true);
+          Integer id = ("failed-run-" + java.time.Instant.now()).hashCode();
+          workers.put(id, monitor);
+          return id;
+        }
+
+        GitAgent git = new LocalGitAgent();
+        File workspace = git.prepareWorkspace(repo, branch, commit);
+
+        runWorker = RunWorker.fromFileString(content, workspace);
       }
-
-      if (commit != null && !commit.isEmpty() && !"latest".equals(commit) && !commit.equals(currentCommit)) {
-        monitor.messages.add("ERROR: requested commit " + commit
-            + " but current HEAD is " + currentCommit + ". Please checkout the requested commit first.");
-        monitor.status.set(true);
-        Integer id = ("failed-run-" + java.time.Instant.now()).hashCode();
-        workers.put(id, monitor);
-        return id;
-      }
-
-      GitAgent git = new LocalGitAgent();
-      File workspace = git.prepareWorkspace(repo, branch, commit);
-
-      runWorker = RunWorker.fromFileString(content, workspace);
 
     } catch (Exception e) {
       monitor.messages.add("ERROR: " + e.getMessage());

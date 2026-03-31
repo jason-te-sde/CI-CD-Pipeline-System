@@ -61,14 +61,14 @@ public class RunHandler implements HttpHandler {
     if (branch == null || branch.isEmpty()) branch = "main";
     if (commit == null || commit.isEmpty()) commit = "latest";
 
-    String envRepo = System.getenv("CICD_REPO_PATH");
-    if (envRepo != null && !envRepo.isBlank()) {
-      repo = envRepo;
-    }
-
-    if (repo == null || repo.isEmpty()) {
-      writeJson(exchange, 400, "{ \"error\": \"missing query param: repo\" }");
-      return;
+    // In k8s mode, repo is not required (jobs run in PVC workspace)
+    if (!fteam.engine.KubernetesJobExecutor.isInCluster()) {
+      if (repo == null || repo.isEmpty()) {
+        writeJson(exchange, 400, "{ \"error\": \"missing query param: repo\" }");
+        return;
+      }
+    } else {
+      if (repo == null) repo = "";
     }
 
     String yamlContent = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
@@ -106,26 +106,29 @@ public class RunHandler implements HttpHandler {
 
   private void executeRun(HttpExchange exchange, String content,
       String repo, String branch, String commit) throws IOException {
-    try {
-      String currentBranch = GitUtil.currentBranch(new File(repo));
-      String currentCommit = GitUtil.currentCommit(new File(repo));
+    // Local mode: validate git branch/commit
+    if (!fteam.engine.KubernetesJobExecutor.isInCluster()) {
+      try {
+        String currentBranch = GitUtil.currentBranch(new File(repo));
+        String currentCommit = GitUtil.currentCommit(new File(repo));
 
-      if (!branch.equals(currentBranch)) {
-        writeJson(exchange, 400,
-            "{ \"error\": \"requested branch " + branch + " but current branch is " + currentBranch
-                + ". Please checkout " + branch + " first.\" }");
+        if (!branch.equals(currentBranch)) {
+          writeJson(exchange, 400,
+              "{ \"error\": \"requested branch " + branch + " but current branch is " + currentBranch
+                  + ". Please checkout " + branch + " first.\" }");
+          return;
+        }
+
+        if (!"latest".equals(commit) && !commit.equals(currentCommit)) {
+          writeJson(exchange, 400,
+              "{ \"error\": \"requested commit " + commit + " but current HEAD is " + currentCommit
+                  + ". Please checkout the requested commit first.\" }");
+          return;
+        }
+      } catch (Exception e) {
+        writeJson(exchange, 500, "{ \"error\": \"git check failed: " + e.getMessage() + "\" }");
         return;
       }
-
-      if (!"latest".equals(commit) && !commit.equals(currentCommit)) {
-        writeJson(exchange, 400,
-            "{ \"error\": \"requested commit " + commit + " but current HEAD is " + currentCommit
-                + ". Please checkout the requested commit first.\" }");
-        return;
-      }
-    } catch (Exception e) {
-      writeJson(exchange, 500, "{ \"error\": \"git check failed: " + e.getMessage() + "\" }");
-      return;
     }
 
     PipelineConfig cfg = PipelineConfig.fromFile(content);

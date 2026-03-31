@@ -8,11 +8,13 @@ Total time: ~10 min
 
 **[Screen: GitHub Issues or sprint board]**
 
-> This week I worked on 8 issues, split into two parts.
+> This week I worked on 9 issues, split into three parts.
 >
 > Part 1 (Issues #95-98): We had a bug in our API design. All four endpoints — verify, dryrun, run, and report — used GET requests and sent local file paths as query parameters. For example, the client would send `GET /verify?file=/Users/me/project/.pipeline/success.yaml` to the server. This works fine when client and server are on the same machine, but when we deploy the server into Kubernetes, the container has no access to the client's local filesystem. So we migrated all endpoints to use proper RESTful methods — POST with file content in the body for verify, dryrun, and run, and path-based routing for report.
 >
 > Part 2 (Issues #99-102): We containerized the server with Docker, wrote Kubernetes manifests, packaged them as a Helm chart, and added an environment variable so the CLI can point to a remote server.
+>
+> Part 3 (Issue #107): We replaced Docker-based pipeline execution with native k8s Jobs. The server now auto-detects its environment — locally it uses Docker containers, in k8s it creates Job Pods with a shared PVC workspace. No Docker socket mounts or host directory mounts needed.
 >
 > Let me walk through the code changes.
 
@@ -88,7 +90,7 @@ Total time: ~10 min
 >
 > The first stage uses `eclipse-temurin:21-jdk` — a full JDK image — to compile the source code. It copies the Gradle wrapper and source files, then runs `./gradlew :server:jar` to produce a fat JAR that contains all dependencies.
 >
-> The second stage uses `eclipse-temurin:21-jre` — just the runtime, no compiler. It copies only the built JAR from the first stage. This makes the final image much smaller and more secure — it only has what's needed to run the server.
+> The second stage uses `eclipse-temurin:21-jre` — just the runtime, no compiler. It copies only the built JAR from the first stage. No git, no Docker CLI — the server talks to Kubernetes API directly to create job Pods. This makes the final image much smaller and more secure.
 
 ### 3.2 Kubernetes manifests
 
@@ -106,9 +108,11 @@ Total time: ~10 min
 
 **[Open: `k8s/server-deployment.yaml`]**
 
-> `server-deployment.yaml` — defines the Server Deployment and Service. A few things to note:
+> `server-deployment.yaml` — defines the Server Deployment, RBAC, and Service. A few things to note:
+> - `serviceAccountName: cicd-server` — the server Pod uses a ServiceAccount with a Role that grants permission to create k8s Jobs, Pods, and PVCs. This is how the server creates pipeline job Pods.
 > - `imagePullPolicy: Never` — tells Kubernetes to use the locally built image instead of trying to pull from Docker Hub. This is specific to Minikube development.
 > - The environment variables `MONGO_URI` and `MONGO_DB` are injected from the ConfigMap.
+> - No volume mounts needed — pipeline jobs run as native k8s Jobs with PVC workspace sharing, not through Docker socket.
 > - The Service type is `NodePort` with port 30080, which makes the server accessible from outside the cluster.
 
 ### 3.3 Helm chart
@@ -128,10 +132,14 @@ Total time: ~10 min
 
 > One last code change — `BASE_URL` used to be hardcoded to `http://localhost:8080`. Now it reads from the `CICD_SERVER_URL` environment variable, falling back to localhost if not set. This is the bridge between the local CLI and the remote Kubernetes server — you just `export CICD_SERVER_URL=<url>` and the CLI talks to the cluster.
 
-**[Open: `server/src/main/java/fteam/server/handler/RunHandler.java`]**
-**[Point to: `CICD_REPO_PATH` lines in `handlePost`]**
+**[Open: `server/src/main/java/fteam/engine/KubernetesJobExecutor.java`]**
 
-> Similarly, `RunHandler` now reads `CICD_REPO_PATH` from the environment. When the CLI sends a `run` request, it includes the client's local repo path — but in Kubernetes, that path doesn't exist inside the container. So the server overrides it with the mounted repo path (`/repo`). This way the user doesn't need to know or care where the repo lives on the server — they just run `cicd run --name success --branch dev` the same as always.
+> This is the key new class. When running in k8s, instead of calling Docker directly, the server uses `KubernetesJobExecutor` to create native k8s Jobs for each pipeline step. It also manages PVCs — Persistent Volume Claims — for sharing files between jobs. For example, the `compile` job writes `build/app.sh`, and the `unit-test` job reads it. They share the same PVC mounted at `/workspace`.
+
+**[Open: `server/src/main/java/fteam/engine/Job.java`]**
+**[Point to: `executeJob()` method, the `isInCluster()` check]**
+
+> The server auto-detects its environment. `KubernetesJobExecutor.isInCluster()` checks if the k8s ServiceAccount token file exists — it only exists inside a k8s Pod. If true, it uses k8s Jobs. If false, it falls back to the original Docker executor. So the exact same server image works locally with Docker and in k8s with native Jobs — no configuration needed.
 
 ---
 
@@ -147,12 +155,6 @@ Total time: ~10 min
 # Confirm Minikube is running
 minikube status
 
-# Mount the local repo into Minikube node at /repo
-# This is needed because cicd run executes pipeline jobs in Docker containers,
-# and Docker bind-mounts the repo as a workspace. The path must exist on the
-# Minikube node (where the Docker daemon runs).
-minikube mount $(pwd):/repo &
-
 # Build server image inside Minikube's Docker daemon
 eval $(minikube docker-env)
 docker build -t cicd-server:latest .
@@ -166,7 +168,7 @@ kubectl get all
 
 > You can see two Pods running — `cicd-cicd-server` and `cicd-mongo`. Two Services — the NodePort for external access and ClusterIP for internal MongoDB access. All managed by Helm as a single release.
 >
-> The Helm chart also mounts two volumes into the server Pod: the Docker socket (so the server can create job containers) and the repo directory (so git checks and Docker bind-mounts work). The `CICD_REPO_PATH` environment variable tells the server to use `/repo` instead of whatever path the client sends.
+> Notice we don't need `minikube mount` or Docker socket mounts anymore. Pipeline jobs run as native k8s Jobs — the server talks to the k8s API directly using a ServiceAccount with the right RBAC permissions.
 
 ### 4.2 Connect CLI to cluster
 
@@ -206,7 +208,7 @@ export CICD_SERVER_URL=http://localhost:8080
 ./cicd run --name success --branch dev
 ```
 
-> Run works. Notice I didn't need to pass `--repo` — the server has `CICD_REPO_PATH=/repo` set via the Helm chart's ConfigMap, so it automatically uses the mounted repo path instead of the client's local path. The server checked the git branch, executed each job in Docker containers inside Minikube, and stored the results in MongoDB.
+> Run works. The server detected it's running in k8s, so it skipped the git branch check and created native k8s Jobs for each pipeline step — compile, unit-test, integration-test, deploy-prod. Each job ran in its own Pod with `alpine:3.21`, sharing a PVC workspace for file passing between stages. You can watch the job Pods being created in real time with `kubectl get pods -w` in another terminal.
 
 ```bash
 # 4. Report — query run history from MongoDB
@@ -252,10 +254,10 @@ helm uninstall cicd
 kubectl get all
 ```
 
-> One `helm uninstall` command cleaned up all 6 Kubernetes resources. That's the power of Helm — deploy, manage, and clean up your entire application as a single unit.
+> One `helm uninstall` command cleaned up all Kubernetes resources — Deployments, Services, ConfigMap, Secret, and RBAC. That's the power of Helm — deploy, manage, and clean up your entire application as a single unit.
 
 ---
 
 ## Part 5: Wrap-up (15 sec)
 
-> To summarize: this week we fixed the API to send file content instead of file paths, making the system deployable across machines. We containerized the server, wrote Kubernetes manifests, and packaged them as a Helm chart. The system is now fully functional on Kubernetes with all four commands working end-to-end.
+> To summarize: this week we fixed the API to send file content instead of file paths, making the system deployable across machines. We containerized the server, wrote Kubernetes manifests, and packaged them as a Helm chart. We also replaced Docker-based job execution with native k8s Jobs — the server auto-detects its environment and uses the right executor, so the same image works both locally and in k8s. All four commands work end-to-end on Kubernetes with no host-level workarounds.

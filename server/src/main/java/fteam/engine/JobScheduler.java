@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 public class JobScheduler {
   private final ExecutorService executorService;
   private final File repoDir;
+  private final String pvcName;
   private final Job.JobExecutionCallback callback;
 
   /**
@@ -20,7 +21,12 @@ public class JobScheduler {
    * @param callback Callback for logging job output
    */
   public JobScheduler(File repoDir, Job.JobExecutionCallback callback) {
+    this(repoDir, null, callback);
+  }
+
+  public JobScheduler(File repoDir, String pvcName, Job.JobExecutionCallback callback) {
     this.repoDir = repoDir;
+    this.pvcName = pvcName;
     this.callback = callback;
     this.executorService = Executors.newCachedThreadPool(r -> {
       Thread t = new Thread(r);
@@ -39,6 +45,7 @@ public class JobScheduler {
    */
   public JobScheduler(int threadPoolSize, File repoDir, Job.JobExecutionCallback callback) {
     this.repoDir = repoDir;
+    this.pvcName = null;
     this.callback = callback;
     this.executorService = Executors.newFixedThreadPool(threadPoolSize, r -> {
       Thread t = new Thread(r);
@@ -101,6 +108,7 @@ public class JobScheduler {
   private boolean executeLevel(List<Job> jobs) {
     for (Job job : jobs) {
       job.setRepoDir(repoDir);
+      job.setPvcName(pvcName);
       job.setCallback(callback);
     }
 

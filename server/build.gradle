@@ -48,6 +48,8 @@ dependencies {
     implementation 'org.mongodb:mongodb-driver-sync:4.11.1'
     implementation "com.github.docker-java:docker-java:3.7.1"
     implementation "com.github.docker-java:docker-java-transport-httpclient5:3.7.1"
+    implementation 'javax.ws.rs:javax.ws.rs-api:2.1.1'
+    implementation 'io.kubernetes:client-java:21.0.0'
 }
 
 jar {
