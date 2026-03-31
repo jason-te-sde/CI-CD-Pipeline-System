@@ -31,6 +31,20 @@ spec:
                 configMapKeyRef:
                   name: server-configmap
                   key: mongo-db
+            - name: CICD_REPO_PATH
+              value: "/repo"
+          volumeMounts:
+            - name: docker-sock
+              mountPath: /var/run/docker.sock
+            - name: repo
+              mountPath: /repo
+      volumes:
+        - name: docker-sock
+          hostPath:
+            path: /var/run/docker.sock
+        - name: repo
+          hostPath:
+            path: /repo
 ---
 apiVersion: v1
 kind: Service
