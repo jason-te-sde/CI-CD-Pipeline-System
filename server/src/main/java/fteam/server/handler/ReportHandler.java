@@ -189,6 +189,7 @@ public class ReportHandler implements HttpHandler {
     sb.append("\"pipeline\":").append(quote(nzs(runDoc.getString("pipeline")))).append(",");
     sb.append("\"runNo\":").append(nzi(runDoc.getInteger("runNo"))).append(",");
     sb.append("\"status\":").append(quote(nzs(runDoc.getString("status")))).append(",");
+    sb.append("\"traceId\":").append(quote(nzs(runDoc.getString("traceId")))).append(",");
     sb.append("\"start\":").append(quote(fmtDate(runDoc.getDate("startTime")))).append(",");
     sb.append("\"end\":").append(quote(fmtDate(runDoc.getDate("endTime"))));
   }
