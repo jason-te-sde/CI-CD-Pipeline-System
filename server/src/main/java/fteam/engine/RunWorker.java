@@ -1,6 +1,7 @@
 package fteam.engine;
 
 import java.io.File;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -104,6 +105,10 @@ public class RunWorker extends Worker {
           continue;
         }
 
+        for (Job job : stageJobs) {
+          job.setPipelineName(pipeline);
+        }
+
         OffsetDateTime stageStart = OffsetDateTime.now();
         ds.startStage(pipeline, runNoNum, stageName, stageStart);
 
@@ -165,6 +170,9 @@ public class RunWorker extends Worker {
               stageEnd,
               stageSuccess ? "success" : "failed"
           );
+
+          double stageDurationSec = Duration.between(stageStart, stageEnd).toMillis() / 1000.0;
+          MetricsRegistry.getInstance().recordStageDuration(pipeline, stageName, stageDurationSec);
         }
 
         addMessage("");
@@ -207,7 +215,11 @@ public class RunWorker extends Worker {
       addMessage("  Skipped:               " + skippedCount);
 
       OffsetDateTime pipelineEnd = OffsetDateTime.now();
-      ds.finishRun(pipeline, runNoNum, pipelineEnd, pipelineFailed ? "failed" : "success");
+      String pipelineStatus = pipelineFailed ? "failed" : "success";
+      ds.finishRun(pipeline, runNoNum, pipelineEnd, pipelineStatus);
+
+      double durationSec = Duration.between(pipelineStart, pipelineEnd).toMillis() / 1000.0;
+      MetricsRegistry.getInstance().recordPipelineRun(pipeline, pipelineStatus, durationSec);
 
       // Cleanup k8s workspace PVC
       if (k8sExecutor != null && pvcName != null) {

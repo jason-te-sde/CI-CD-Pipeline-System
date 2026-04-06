@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 
 public class Job implements Runnable {
@@ -28,6 +29,7 @@ public class Job implements Runnable {
   // ========== Execution context ==========
   private File repoDir;
   private String pvcName;
+  private String pipelineName;
   private JobExecutionCallback callback;
 
   public enum JobStatus {
@@ -69,6 +71,11 @@ public class Job implements Runnable {
       log("[" + Thread.currentThread().getName() + "] Failed: " + name + " - " + errorMessage);
     } finally {
       endTime = OffsetDateTime.now();     // ✅ job end
+      if (pipelineName != null && startTime != null) {
+        double durationSec = Duration.between(startTime, endTime).toMillis() / 1000.0;
+        String jobStatus = (status == JobStatus.SUCCESS) ? "success" : "failed";
+        MetricsRegistry.getInstance().recordJobRun(pipelineName, stage, name, jobStatus, durationSec);
+      }
       completionLatch.countDown();
     }
   }
@@ -173,6 +180,10 @@ public class Job implements Runnable {
 
   public void setPvcName(String pvcName) {
     this.pvcName = pvcName;
+  }
+
+  public void setPipelineName(String pipelineName) {
+    this.pipelineName = pipelineName;
   }
 
   public void setCallback(JobExecutionCallback callback) {
