@@ -20,6 +20,3 @@ metrics_generator:
   storage:
     path: /var/tempo/generator/wal
 
-compactor:
-  compaction:
-    block_retention: 168h
