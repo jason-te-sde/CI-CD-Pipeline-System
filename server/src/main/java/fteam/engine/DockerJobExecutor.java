@@ -3,9 +3,11 @@ package fteam.engine;
 import com.github.dockerjava.api.DockerClient;
 import com.github.dockerjava.api.command.CreateContainerResponse;
 import com.github.dockerjava.api.model.Bind;
+import com.github.dockerjava.api.model.Frame;
 import com.github.dockerjava.api.model.HostConfig;
 import com.github.dockerjava.api.model.Volume;
 import com.github.dockerjava.core.DockerClientBuilder;
+import com.github.dockerjava.core.command.ExecStartResultCallback;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -67,9 +69,19 @@ public class DockerJobExecutor {
           .withCmd("sh", "-c", joined)
           .exec();
 
-      // 7. stream logs
+      // 7. stream logs via SLF4J
       docker.execStartCmd(execCreate.getId())
-          .exec(new com.github.dockerjava.core.command.ExecStartResultCallback(System.out, System.err))
+          .exec(new ExecStartResultCallback() {
+            @Override
+            public void onNext(Frame frame) {
+              if (frame != null && frame.getPayload() != null) {
+                String line = new String(frame.getPayload()).stripTrailing();
+                if (!line.isEmpty()) {
+                  logger.info("{}", line);
+                }
+              }
+            }
+          })
           .awaitCompletion();
 
       // 8. inspect exit code
