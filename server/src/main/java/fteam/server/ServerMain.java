@@ -1,13 +1,15 @@
 package fteam.server;
 
-import io.opentelemetry.api.GlobalOpenTelemetry;
+import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.exporter.otlp.logs.OtlpGrpcLogRecordExporter;
+import io.opentelemetry.exporter.otlp.trace.OtlpGrpcSpanExporter;
+import io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender;
 import io.opentelemetry.sdk.OpenTelemetrySdk;
 import io.opentelemetry.sdk.logs.SdkLoggerProvider;
 import io.opentelemetry.sdk.logs.export.SimpleLogRecordProcessor;
 import io.opentelemetry.sdk.resources.Resource;
-import io.opentelemetry.api.common.AttributeKey;
-import io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender;
+import io.opentelemetry.sdk.trace.SdkTracerProvider;
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.bridge.SLF4JBridgeHandler;
@@ -19,7 +21,7 @@ public class ServerMain {
   public static void main(String[] args) {
     SLF4JBridgeHandler.removeHandlersForRootLogger();
     SLF4JBridgeHandler.install();
-    initOpenTelemetryLogs();
+    initOpenTelemetry();
     try {
       new ServerAgent().start();
     } catch (Exception e) {
@@ -27,7 +29,7 @@ public class ServerMain {
     }
   }
 
-  private static void initOpenTelemetryLogs() {
+  private static void initOpenTelemetry() {
     String endpoint = System.getenv().getOrDefault(
         "OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4317");
 
@@ -44,8 +46,18 @@ public class ServerMain {
         .addLogRecordProcessor(SimpleLogRecordProcessor.create(logExporter))
         .build();
 
+    OtlpGrpcSpanExporter spanExporter = OtlpGrpcSpanExporter.builder()
+        .setEndpoint(endpoint)
+        .build();
+
+    SdkTracerProvider tracerProvider = SdkTracerProvider.builder()
+        .setResource(resource)
+        .addSpanProcessor(SimpleSpanProcessor.create(spanExporter))
+        .build();
+
     OpenTelemetrySdk sdk = OpenTelemetrySdk.builder()
         .setLoggerProvider(loggerProvider)
+        .setTracerProvider(tracerProvider)
         .buildAndRegisterGlobal();
     OpenTelemetryAppender.install(sdk);
   }

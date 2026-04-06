@@ -1,5 +1,11 @@
 package fteam.engine;
 
+import io.opentelemetry.api.GlobalOpenTelemetry;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.context.Context;
+import io.opentelemetry.context.Scope;
 import java.io.File;
 import java.util.*;
 import java.util.concurrent.*;
@@ -71,6 +77,11 @@ public class JobScheduler {
       return true;
     }
 
+    Tracer tracer = GlobalOpenTelemetry.getTracer("cicd-server");
+    Span stageSpan = tracer.spanBuilder("stage:" + stageName)
+        .startSpan();
+    Scope stageScope = stageSpan.makeCurrent();
+
     callback.onMessage("\n========== Executing Stage: " + stageName + " ==========");
 
     try {
@@ -92,17 +103,23 @@ public class JobScheduler {
 
         if (!levelSuccess) {
           callback.onMessage("✗ Stage " + stageName + " failed at level " + level);
+          stageSpan.setStatus(StatusCode.ERROR, "Stage failed at level " + level);
           return false;
         }
       }
 
       callback.onMessage("\n✓ Stage " + stageName + " completed successfully");
+      stageSpan.setStatus(StatusCode.OK);
       return true;
 
     } catch (Exception e) {
       callback.onMessage("✗ Stage " + stageName + " failed with exception: " + e.getMessage());
       logger.error("Stage {} failed with exception", stageName, e);
+      stageSpan.setStatus(StatusCode.ERROR, e.getMessage());
       return false;
+    } finally {
+      stageSpan.end();
+      stageScope.close();
     }
   }
 
@@ -117,6 +134,7 @@ public class JobScheduler {
     }
 
     Map<String, String> parentMdc = MDC.getCopyOfContextMap();
+    Context parentContext = Context.current();
 
     List<Future<?>> futures = new ArrayList<>();
     for (Job job : jobs) {
@@ -124,7 +142,7 @@ public class JobScheduler {
         if (parentMdc != null) {
           MDC.setContextMap(parentMdc);
         }
-        try {
+        try (Scope ignored = parentContext.makeCurrent()) {
           job.run();
         } finally {
           MDC.clear();

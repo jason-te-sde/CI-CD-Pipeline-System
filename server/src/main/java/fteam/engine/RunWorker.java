@@ -1,5 +1,12 @@
 package fteam.engine;
 
+import io.opentelemetry.api.GlobalOpenTelemetry;
+import io.opentelemetry.api.common.AttributeKey;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.context.Context;
+import io.opentelemetry.context.Scope;
 import java.io.File;
 import java.time.Duration;
 import java.time.OffsetDateTime;
@@ -53,10 +60,20 @@ public class RunWorker extends Worker {
     MDC.put("pipeline", pipeline);
     MDC.put("run_no", String.valueOf(runNoNum));
 
+    Tracer tracer = GlobalOpenTelemetry.getTracer("cicd-server");
+    Span pipelineSpan = tracer.spanBuilder("pipeline:" + pipeline)
+        .setAttribute(AttributeKey.stringKey("pipeline"), pipeline)
+        .setAttribute(AttributeKey.longKey("run_no"), (long) runNoNum)
+        .startSpan();
+    Scope pipelineScope = pipelineSpan.makeCurrent();
+
+    String traceId = pipelineSpan.getSpanContext().getTraceId();
+
     OffsetDateTime pipelineStart = OffsetDateTime.now();
     ds.startRun(pipeline, runNoNum, pipelineStart, "", "", "");
+    ds.setTraceId(pipeline, runNoNum, traceId);
 
-    logger.info("Starting pipeline: {} run: {}", pipeline, runNoNum);
+    logger.info("Starting pipeline: {} run: {} traceId: {}", pipeline, runNoNum, traceId);
     addMessage("Run-No: " + runNoNum);
 
     addMessage("========================================");
@@ -235,6 +252,14 @@ public class RunWorker extends Worker {
         k8sExecutor.deleteWorkspacePvc(pvcName);
         addMessage("Deleted k8s workspace PVC: " + pvcName);
       }
+
+      if (pipelineFailed) {
+        pipelineSpan.setStatus(StatusCode.ERROR, "Pipeline failed");
+      } else {
+        pipelineSpan.setStatus(StatusCode.OK);
+      }
+      pipelineSpan.end();
+      pipelineScope.close();
 
       logger.info("Pipeline {} run {} finished: {}", pipeline, runNoNum, pipelineStatus);
       MDC.remove("pipeline");

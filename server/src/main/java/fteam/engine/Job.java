@@ -1,5 +1,10 @@
 package fteam.engine;
 
+import io.opentelemetry.api.GlobalOpenTelemetry;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.context.Scope;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.InputStreamReader;
@@ -63,6 +68,11 @@ public class Job implements Runnable {
   public void run() {
     MDC.put("stage", stage);
     MDC.put("job", name);
+
+    Tracer tracer = GlobalOpenTelemetry.getTracer("cicd-server");
+    Span jobSpan = tracer.spanBuilder("job:" + name).startSpan();
+    Scope jobScope = jobSpan.makeCurrent();
+
     try {
       startTime = OffsetDateTime.now();
       status = JobStatus.RUNNING;
@@ -71,10 +81,13 @@ public class Job implements Runnable {
       executeJob();
 
       status = JobStatus.SUCCESS;
+      jobSpan.setStatus(StatusCode.OK);
       logger.info("Completed job: {}", name);
     } catch (Exception e) {
       status = JobStatus.FAILED;
       errorMessage = e.getMessage();
+      jobSpan.setStatus(StatusCode.ERROR, errorMessage);
+      jobSpan.recordException(e);
       logger.error("Failed job: {} - {}", name, errorMessage);
     } finally {
       endTime = OffsetDateTime.now();
@@ -83,6 +96,8 @@ public class Job implements Runnable {
         String jobStatus = (status == JobStatus.SUCCESS) ? "success" : "failed";
         MetricsRegistry.getInstance().recordJobRun(pipelineName, stage, name, jobStatus, durationSec);
       }
+      jobSpan.end();
+      jobScope.close();
       completionLatch.countDown();
       MDC.remove("stage");
       MDC.remove("job");
