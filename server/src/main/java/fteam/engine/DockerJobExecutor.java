@@ -85,7 +85,7 @@ public class DockerJobExecutor {
                   }
                   MDC.put("source", "container");
                   logger.info("{}", line);
-                  MDC.remove("source");
+                  MDC.put("source", "system");
                 }
               }
             }

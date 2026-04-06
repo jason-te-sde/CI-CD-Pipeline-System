@@ -165,7 +165,7 @@ public class KubernetesJobExecutor {
           logger.warn("Failed to read logs from pod {}: {}", podName, e.getMessage());
         }
       }
-      MDC.remove("source");
+      MDC.put("source", "system");
     } catch (Exception e) {
       logger.warn("Failed to capture pod logs for job {}: {} - {}", jobName,
           e.getClass().getSimpleName(), e.getMessage());
