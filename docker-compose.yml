@@ -46,7 +46,7 @@ services:
 
   # ---- Tempo ----
   tempo:
-    image: grafana/tempo
+    image: grafana/tempo:2.6.1
     ports:
       - "3200:3200"
     volumes:
