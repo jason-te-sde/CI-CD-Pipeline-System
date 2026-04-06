@@ -9,8 +9,13 @@ import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 
 public class Job implements Runnable {
+
+  private static final Logger logger = LoggerFactory.getLogger(Job.class);
 
   private String name;
   private String stage;
@@ -56,27 +61,31 @@ public class Job implements Runnable {
   // ========== Runnable implementation ==========
   @Override
   public void run() {
+    MDC.put("stage", stage);
+    MDC.put("job", name);
     try {
-      startTime = OffsetDateTime.now();   // ✅ job start
+      startTime = OffsetDateTime.now();
       status = JobStatus.RUNNING;
-      log("[" + Thread.currentThread().getName() + "] Starting: " + name);
+      logger.info("Starting job: {}", name);
 
       executeJob();
 
       status = JobStatus.SUCCESS;
-      log("[" + Thread.currentThread().getName() + "] Completed: " + name);
+      logger.info("Completed job: {}", name);
     } catch (Exception e) {
       status = JobStatus.FAILED;
       errorMessage = e.getMessage();
-      log("[" + Thread.currentThread().getName() + "] Failed: " + name + " - " + errorMessage);
+      logger.error("Failed job: {} - {}", name, errorMessage);
     } finally {
-      endTime = OffsetDateTime.now();     // ✅ job end
+      endTime = OffsetDateTime.now();
       if (pipelineName != null && startTime != null) {
         double durationSec = Duration.between(startTime, endTime).toMillis() / 1000.0;
         String jobStatus = (status == JobStatus.SUCCESS) ? "success" : "failed";
         MetricsRegistry.getInstance().recordJobRun(pipelineName, stage, name, jobStatus, durationSec);
       }
       completionLatch.countDown();
+      MDC.remove("stage");
+      MDC.remove("job");
     }
   }
 
@@ -146,14 +155,13 @@ public class Job implements Runnable {
   }
 
   /**
-   * Log message via callback or to console
+   * Log message via callback and SLF4J
    */
   private void log(String message) {
     if (callback != null) {
       callback.onMessage(message);
-    } else {
-      System.out.println(message);
     }
+    logger.info("{}", message);
   }
 
   // ========== Synchronization methods ==========

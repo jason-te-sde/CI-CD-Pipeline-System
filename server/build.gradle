@@ -55,6 +55,10 @@ dependencies {
     implementation 'io.prometheus:simpleclient:0.16.0'
     implementation 'io.prometheus:simpleclient_common:0.16.0'
     implementation 'io.prometheus:simpleclient_hotspot:0.16.0'
+
+    // Structured JSON logging
+    implementation 'ch.qos.logback:logback-classic:1.4.14'
+    implementation 'net.logstash.logback:logstash-logback-encoder:7.4'
 }
 
 jar {

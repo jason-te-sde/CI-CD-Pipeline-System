@@ -11,8 +11,13 @@ import java.net.InetSocketAddress;
 import com.sun.net.httpserver.HttpServer;
 
 import fteam.server.handler.VerifyHandler;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class ServerAgent {
+
+  private static final Logger logger = LoggerFactory.getLogger(ServerAgent.class);
+
   public void start() throws Exception {
 
     HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
@@ -26,6 +31,6 @@ public class ServerAgent {
 
     server.setExecutor(null);
     server.start();
-    System.out.println("Server started on 8080");
+    logger.info("Server started on 8080");
   }
 }

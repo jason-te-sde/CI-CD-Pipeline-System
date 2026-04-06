@@ -4,11 +4,15 @@ import java.io.File;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 
 /**
  * Job Scheduler: Responsible for scheduling and executing jobs based on dependencies
  */
 public class JobScheduler {
+  private static final Logger logger = LoggerFactory.getLogger(JobScheduler.class);
   private final ExecutorService executorService;
   private final File repoDir;
   private final String pvcName;
@@ -97,7 +101,7 @@ public class JobScheduler {
 
     } catch (Exception e) {
       callback.onMessage("✗ Stage " + stageName + " failed with exception: " + e.getMessage());
-      e.printStackTrace();
+      logger.error("Stage {} failed with exception", stageName, e);
       return false;
     }
   }
@@ -112,9 +116,20 @@ public class JobScheduler {
       job.setCallback(callback);
     }
 
+    Map<String, String> parentMdc = MDC.getCopyOfContextMap();
+
     List<Future<?>> futures = new ArrayList<>();
     for (Job job : jobs) {
-      Future<?> future = executorService.submit(job);
+      Future<?> future = executorService.submit(() -> {
+        if (parentMdc != null) {
+          MDC.setContextMap(parentMdc);
+        }
+        try {
+          job.run();
+        } finally {
+          MDC.clear();
+        }
+      });
       futures.add(future);
     }
 

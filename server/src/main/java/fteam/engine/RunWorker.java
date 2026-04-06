@@ -5,8 +5,13 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 
 public class RunWorker extends Worker {
+
+  private static final Logger logger = LoggerFactory.getLogger(RunWorker.class);
 
   private final String configurationString;
   private final File repoDir;
@@ -45,9 +50,13 @@ public class RunWorker extends Worker {
     String pipeline = cfg.getName();
     int runNoNum = ds.nextRunNo(pipeline);
 
+    MDC.put("pipeline", pipeline);
+    MDC.put("run_no", String.valueOf(runNoNum));
+
     OffsetDateTime pipelineStart = OffsetDateTime.now();
     ds.startRun(pipeline, runNoNum, pipelineStart, "", "", "");
 
+    logger.info("Starting pipeline: {} run: {}", pipeline, runNoNum);
     addMessage("Run-No: " + runNoNum);
 
     addMessage("========================================");
@@ -198,7 +207,7 @@ public class RunWorker extends Worker {
     } catch (Exception e) {
       addMessage("ERROR: Pipeline execution failed with exception");
       addMessage("  " + e.getMessage());
-      e.printStackTrace();
+      logger.error("Pipeline execution failed", e);
       pipelineFailed = true;
 
     } finally {
@@ -227,6 +236,9 @@ public class RunWorker extends Worker {
         addMessage("Deleted k8s workspace PVC: " + pvcName);
       }
 
+      logger.info("Pipeline {} run {} finished: {}", pipeline, runNoNum, pipelineStatus);
+      MDC.remove("pipeline");
+      MDC.remove("run_no");
       setWorkDone();
     }
   }

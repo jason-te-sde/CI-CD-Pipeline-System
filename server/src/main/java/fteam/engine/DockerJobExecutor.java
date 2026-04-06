@@ -7,11 +7,15 @@ import com.github.dockerjava.api.model.HostConfig;
 import com.github.dockerjava.api.model.Volume;
 import com.github.dockerjava.core.DockerClientBuilder;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.io.File;
 import java.util.List;
 
 public class DockerJobExecutor {
 
+  private static final Logger logger = LoggerFactory.getLogger(DockerJobExecutor.class);
   private final DockerClient docker;
 
   public DockerJobExecutor() {
@@ -30,7 +34,7 @@ public class DockerJobExecutor {
     try {
       docker.pullImageCmd(image).start().awaitCompletion();
     } catch (Exception e) {
-      System.out.println("WARN: image pull failed (" + e.getMessage() + "), trying local image");
+      logger.warn("Image pull failed ({}), trying local image", e.getMessage());
     }
 
     // 2. merge scripts into one shell command
