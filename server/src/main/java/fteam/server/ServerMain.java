@@ -7,6 +7,7 @@ import io.opentelemetry.sdk.logs.SdkLoggerProvider;
 import io.opentelemetry.sdk.logs.export.BatchLogRecordProcessor;
 import io.opentelemetry.sdk.resources.Resource;
 import io.opentelemetry.api.common.AttributeKey;
+import io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.bridge.SLF4JBridgeHandler;
@@ -43,8 +44,9 @@ public class ServerMain {
         .addLogRecordProcessor(BatchLogRecordProcessor.builder(logExporter).build())
         .build();
 
-    OpenTelemetrySdk.builder()
+    OpenTelemetrySdk sdk = OpenTelemetrySdk.builder()
         .setLoggerProvider(loggerProvider)
         .buildAndRegisterGlobal();
+    OpenTelemetryAppender.install(sdk);
   }
 }
