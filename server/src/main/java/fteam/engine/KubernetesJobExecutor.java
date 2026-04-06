@@ -140,10 +140,12 @@ public class KubernetesJobExecutor {
    * Capture Pod logs from a completed k8s Job before deletion.
    */
   private void captureJobPodLogs(String jobName) {
+    logger.info("Capturing container logs for k8s job: {}", jobName);
     try {
       var podList = coreApi.listNamespacedPod(NAMESPACE)
           .labelSelector("job-name=" + jobName)
           .execute();
+      logger.info("Found {} pod(s) for job {}", podList.getItems().size(), jobName);
       MDC.put("source", "container");
       for (var pod : podList.getItems()) {
         String podName = pod.getMetadata().getName();
@@ -160,8 +162,9 @@ public class KubernetesJobExecutor {
         }
       }
       MDC.remove("source");
-    } catch (ApiException e) {
-      logger.warn("Failed to list pods for job {}: {}", jobName, e.getMessage());
+    } catch (Exception e) {
+      logger.warn("Failed to capture pod logs for job {}: {} - {}", jobName,
+          e.getClass().getSimpleName(), e.getMessage());
     }
   }
 
