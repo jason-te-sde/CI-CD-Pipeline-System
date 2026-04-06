@@ -10,6 +10,7 @@ import io.kubernetes.client.util.Config;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 
 import java.io.File;
 import java.util.List;
@@ -89,6 +90,8 @@ public class KubernetesJobExecutor {
       int exitCode = waitForJob(jobName);
       logger.info("K8s job {} finished with exit code: {}", jobName, exitCode);
 
+      captureJobPodLogs(jobName);
+
       return exitCode;
 
     } finally {
@@ -130,6 +133,35 @@ public class KubernetesJobExecutor {
     try {
       coreApi.deleteNamespacedPersistentVolumeClaim(pvcName, NAMESPACE).execute();
     } catch (ApiException ignore) {
+    }
+  }
+
+  /**
+   * Capture Pod logs from a completed k8s Job before deletion.
+   */
+  private void captureJobPodLogs(String jobName) {
+    try {
+      var podList = coreApi.listNamespacedPod(NAMESPACE)
+          .labelSelector("job-name=" + jobName)
+          .execute();
+      MDC.put("source", "container");
+      for (var pod : podList.getItems()) {
+        String podName = pod.getMetadata().getName();
+        try {
+          String logs = coreApi.readNamespacedPodLog(podName, NAMESPACE)
+              .execute();
+          if (logs != null && !logs.isBlank()) {
+            for (String line : logs.split("\n")) {
+              logger.info("{}", line);
+            }
+          }
+        } catch (ApiException e) {
+          logger.warn("Failed to read logs from pod {}: {}", podName, e.getMessage());
+        }
+      }
+      MDC.remove("source");
+    } catch (ApiException e) {
+      logger.warn("Failed to list pods for job {}: {}", jobName, e.getMessage());
     }
   }
 
