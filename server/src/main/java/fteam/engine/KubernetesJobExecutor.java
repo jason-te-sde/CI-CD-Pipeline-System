@@ -8,12 +8,16 @@ import io.kubernetes.client.openapi.apis.CoreV1Api;
 import io.kubernetes.client.openapi.models.*;
 import io.kubernetes.client.util.Config;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.io.File;
 import java.util.List;
 import java.util.Map;
 
 public class KubernetesJobExecutor {
 
+  private static final Logger logger = LoggerFactory.getLogger(KubernetesJobExecutor.class);
   private static final String NAMESPACE = "default";
   private final BatchV1Api batchApi;
   private final CoreV1Api coreApi;
@@ -79,20 +83,20 @@ public class KubernetesJobExecutor {
                             .claimName(pvcName)))))));
 
     try {
-      // Create the Job
+      logger.info("Creating k8s job: {}", jobName);
       batchApi.createNamespacedJob(NAMESPACE, job).execute();
 
-      // Wait for completion
       int exitCode = waitForJob(jobName);
+      logger.info("K8s job {} finished with exit code: {}", jobName, exitCode);
 
       return exitCode;
 
     } finally {
-      // Cleanup: delete the Job and its Pod
       try {
         batchApi.deleteNamespacedJob(jobName, NAMESPACE)
             .propagationPolicy("Foreground")
             .execute();
+        logger.info("Deleted k8s job: {}", jobName);
       } catch (ApiException ignore) {
       }
     }

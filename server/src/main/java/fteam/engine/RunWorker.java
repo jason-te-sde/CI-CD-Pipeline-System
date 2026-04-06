@@ -1,11 +1,24 @@
 package fteam.engine;
 
+import io.opentelemetry.api.GlobalOpenTelemetry;
+import io.opentelemetry.api.common.AttributeKey;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.context.Context;
+import io.opentelemetry.context.Scope;
 import java.io.File;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 
 public class RunWorker extends Worker {
+
+  private static final Logger logger = LoggerFactory.getLogger(RunWorker.class);
 
   private final String configurationString;
   private final File repoDir;
@@ -44,9 +57,23 @@ public class RunWorker extends Worker {
     String pipeline = cfg.getName();
     int runNoNum = ds.nextRunNo(pipeline);
 
+    MDC.put("pipeline", pipeline);
+    MDC.put("run_no", String.valueOf(runNoNum));
+
+    Tracer tracer = GlobalOpenTelemetry.getTracer("cicd-server");
+    Span pipelineSpan = tracer.spanBuilder("pipeline:" + pipeline)
+        .setAttribute(AttributeKey.stringKey("pipeline"), pipeline)
+        .setAttribute(AttributeKey.longKey("run_no"), (long) runNoNum)
+        .startSpan();
+    Scope pipelineScope = pipelineSpan.makeCurrent();
+
+    String traceId = pipelineSpan.getSpanContext().getTraceId();
+
     OffsetDateTime pipelineStart = OffsetDateTime.now();
     ds.startRun(pipeline, runNoNum, pipelineStart, "", "", "");
+    ds.setTraceId(pipeline, runNoNum, traceId);
 
+    logger.info("Starting pipeline: {} run: {} traceId: {}", pipeline, runNoNum, traceId);
     addMessage("Run-No: " + runNoNum);
 
     addMessage("========================================");
@@ -102,6 +129,10 @@ public class RunWorker extends Worker {
         if (stageJobs.isEmpty()) {
           addMessage("Skipping empty stage: " + stageName);
           continue;
+        }
+
+        for (Job job : stageJobs) {
+          job.setPipelineName(pipeline);
         }
 
         OffsetDateTime stageStart = OffsetDateTime.now();
@@ -165,6 +196,9 @@ public class RunWorker extends Worker {
               stageEnd,
               stageSuccess ? "success" : "failed"
           );
+
+          double stageDurationSec = Duration.between(stageStart, stageEnd).toMillis() / 1000.0;
+          MetricsRegistry.getInstance().recordStageDuration(pipeline, stageName, stageDurationSec);
         }
 
         addMessage("");
@@ -190,7 +224,7 @@ public class RunWorker extends Worker {
     } catch (Exception e) {
       addMessage("ERROR: Pipeline execution failed with exception");
       addMessage("  " + e.getMessage());
-      e.printStackTrace();
+      logger.error("Pipeline execution failed", e);
       pipelineFailed = true;
 
     } finally {
@@ -207,7 +241,11 @@ public class RunWorker extends Worker {
       addMessage("  Skipped:               " + skippedCount);
 
       OffsetDateTime pipelineEnd = OffsetDateTime.now();
-      ds.finishRun(pipeline, runNoNum, pipelineEnd, pipelineFailed ? "failed" : "success");
+      String pipelineStatus = pipelineFailed ? "failed" : "success";
+      ds.finishRun(pipeline, runNoNum, pipelineEnd, pipelineStatus);
+
+      double durationSec = Duration.between(pipelineStart, pipelineEnd).toMillis() / 1000.0;
+      MetricsRegistry.getInstance().recordPipelineRun(pipeline, pipelineStatus, durationSec);
 
       // Cleanup k8s workspace PVC
       if (k8sExecutor != null && pvcName != null) {
@@ -215,6 +253,17 @@ public class RunWorker extends Worker {
         addMessage("Deleted k8s workspace PVC: " + pvcName);
       }
 
+      if (pipelineFailed) {
+        pipelineSpan.setStatus(StatusCode.ERROR, "Pipeline failed");
+      } else {
+        pipelineSpan.setStatus(StatusCode.OK);
+      }
+      pipelineSpan.end();
+      pipelineScope.close();
+
+      logger.info("Pipeline {} run {} finished: {}", pipeline, runNoNum, pipelineStatus);
+      MDC.remove("pipeline");
+      MDC.remove("run_no");
       setWorkDone();
     }
   }
