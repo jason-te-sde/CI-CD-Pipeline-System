@@ -59,6 +59,7 @@ public class RunWorker extends Worker {
 
     MDC.put("pipeline", pipeline);
     MDC.put("run_no", String.valueOf(runNoNum));
+    MDC.put("source", "system");
 
     Tracer tracer = GlobalOpenTelemetry.getTracer("cicd-server");
     Span pipelineSpan = tracer.spanBuilder("pipeline:" + pipeline)
