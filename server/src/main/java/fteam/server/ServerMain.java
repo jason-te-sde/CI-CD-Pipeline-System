@@ -4,7 +4,7 @@ import io.opentelemetry.api.GlobalOpenTelemetry;
 import io.opentelemetry.exporter.otlp.logs.OtlpGrpcLogRecordExporter;
 import io.opentelemetry.sdk.OpenTelemetrySdk;
 import io.opentelemetry.sdk.logs.SdkLoggerProvider;
-import io.opentelemetry.sdk.logs.export.BatchLogRecordProcessor;
+import io.opentelemetry.sdk.logs.export.SimpleLogRecordProcessor;
 import io.opentelemetry.sdk.resources.Resource;
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender;
@@ -41,7 +41,7 @@ public class ServerMain {
 
     SdkLoggerProvider loggerProvider = SdkLoggerProvider.builder()
         .setResource(resource)
-        .addLogRecordProcessor(BatchLogRecordProcessor.builder(logExporter).build())
+        .addLogRecordProcessor(SimpleLogRecordProcessor.create(logExporter))
         .build();
 
     OpenTelemetrySdk sdk = OpenTelemetrySdk.builder()
