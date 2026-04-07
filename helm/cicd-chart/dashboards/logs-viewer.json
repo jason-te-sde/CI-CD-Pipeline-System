@@ -1,0 +1,86 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "title": "Logs",
+      "type": "logs",
+      "gridPos": { "h": 20, "w": 24, "x": 0, "y": 0 },
+      "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
+      "targets": [
+        {
+          "expr": "{service_name=\"cicd-server\"} | json | pipeline=~\"$pipeline\" | run_no=~\"$run_no\" | stage=~\"$stage\" | job=~\"$job\" | source=~\"$source\"",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": true,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending"
+      }
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["cicd", "logs"],
+  "templating": {
+    "list": [
+      {
+        "name": "pipeline",
+        "type": "custom",
+        "current": { "text": ".*", "value": ".*" },
+        "query": ".*",
+        "label": "Pipeline"
+      },
+      {
+        "name": "run_no",
+        "type": "custom",
+        "current": { "text": ".*", "value": ".*" },
+        "query": ".*",
+        "label": "Run No"
+      },
+      {
+        "name": "stage",
+        "type": "custom",
+        "current": { "text": ".*", "value": ".*" },
+        "query": ".*",
+        "label": "Stage"
+      },
+      {
+        "name": "job",
+        "type": "custom",
+        "current": { "text": ".*", "value": ".*" },
+        "query": ".*",
+        "label": "Job"
+      },
+      {
+        "name": "source",
+        "type": "custom",
+        "current": { "text": ".*", "value": ".*" },
+        "query": ".*,system,container",
+        "label": "Source"
+      }
+    ]
+  },
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "Logs Viewer",
+  "uid": "logs-viewer",
+  "__inputs": [
+    {
+      "name": "DS_LOKI",
+      "label": "Loki",
+      "type": "datasource",
+      "pluginId": "loki",
+      "pluginName": "Loki"
+    }
+  ],
+  "__requires": []
+}
