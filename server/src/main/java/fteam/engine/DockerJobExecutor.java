@@ -11,9 +11,11 @@ import com.github.dockerjava.core.command.ExecStartResultCallback;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 
 import java.io.File;
 import java.util.List;
+import java.util.Map;
 
 public class DockerJobExecutor {
 
@@ -69,7 +71,8 @@ public class DockerJobExecutor {
           .withCmd("sh", "-c", joined)
           .exec();
 
-      // 7. stream logs via SLF4J
+      // 7. stream container logs via SLF4J with source=container
+      Map<String, String> parentMdc = MDC.getCopyOfContextMap();
       docker.execStartCmd(execCreate.getId())
           .exec(new ExecStartResultCallback() {
             @Override
@@ -77,7 +80,12 @@ public class DockerJobExecutor {
               if (frame != null && frame.getPayload() != null) {
                 String line = new String(frame.getPayload()).stripTrailing();
                 if (!line.isEmpty()) {
+                  if (parentMdc != null) {
+                    MDC.setContextMap(parentMdc);
+                  }
+                  MDC.put("source", "container");
                   logger.info("{}", line);
+                  MDC.put("source", "system");
                 }
               }
             }

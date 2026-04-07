@@ -8,10 +8,18 @@ import io.kubernetes.client.openapi.apis.CoreV1Api;
 import io.kubernetes.client.openapi.models.*;
 import io.kubernetes.client.util.Config;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 
 import java.io.File;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -89,6 +97,8 @@ public class KubernetesJobExecutor {
       int exitCode = waitForJob(jobName);
       logger.info("K8s job {} finished with exit code: {}", jobName, exitCode);
 
+      captureJobPodLogs(jobName);
+
       return exitCode;
 
     } finally {
@@ -130,6 +140,60 @@ public class KubernetesJobExecutor {
     try {
       coreApi.deleteNamespacedPersistentVolumeClaim(pvcName, NAMESPACE).execute();
     } catch (ApiException ignore) {
+    }
+  }
+
+  /**
+   * Capture Pod logs from a completed k8s Job before deletion.
+   */
+  private void captureJobPodLogs(String jobName) {
+    logger.info("Capturing container logs for k8s job: {}", jobName);
+    try {
+      List<String> podNames = listPodNamesRaw(jobName);
+      logger.info("Found {} pod(s) for job {}", podNames.size(), jobName);
+      MDC.put("source", "container");
+      for (String podName : podNames) {
+        try {
+          String logs = coreApi.readNamespacedPodLog(podName, NAMESPACE)
+              .execute();
+          if (logs != null && !logs.isBlank()) {
+            for (String line : logs.split("\n")) {
+              logger.info("{}", line);
+            }
+          }
+        } catch (Exception e) {
+          logger.warn("Failed to read logs from pod {}: {}", podName, e.getMessage());
+        }
+      }
+      MDC.put("source", "system");
+    } catch (Exception e) {
+      logger.warn("Failed to capture pod logs for job {}: {} - {}", jobName,
+          e.getClass().getSimpleName(), e.getMessage());
+    }
+  }
+
+  /**
+   * List pod names for a Job using raw HTTP to avoid model deserialization
+   * issues with newer K8s API versions.
+   */
+  private List<String> listPodNamesRaw(String jobName) throws Exception {
+    io.kubernetes.client.openapi.ApiClient client = coreApi.getApiClient();
+    String selector = URLEncoder.encode("job-name=" + jobName, StandardCharsets.UTF_8);
+    String url = client.getBasePath() + "/api/v1/namespaces/" + NAMESPACE
+        + "/pods?labelSelector=" + selector;
+    okhttp3.Request request = new okhttp3.Request.Builder().url(url).get().build();
+    try (okhttp3.Response response = client.getHttpClient().newCall(request).execute()) {
+      String body = response.body().string();
+      JsonObject json = JsonParser.parseString(body).getAsJsonObject();
+      JsonArray items = json.getAsJsonArray("items");
+      List<String> names = new ArrayList<>();
+      for (JsonElement item : items) {
+        String name = item.getAsJsonObject()
+            .getAsJsonObject("metadata")
+            .get("name").getAsString();
+        names.add(name);
+      }
+      return names;
     }
   }
 
