@@ -281,6 +281,7 @@ public class RunWorker extends Worker {
       MDC.put("commit", gitCommit);
       MDC.put("duration_sec", String.format("%.3f", durationSec));
       MDC.put("status", pipelineStatus);
+      MDC.put("trace_id", traceId);
       logger.info("Pipeline {} run {} finished: {}", pipeline, runNoNum, pipelineStatus);
       MDC.remove("pipeline");
       MDC.remove("run_no");
