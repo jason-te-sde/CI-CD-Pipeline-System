@@ -7,75 +7,85 @@
   "links": [],
   "panels": [
     {
-      "title": "Stage Duration (aggregated across runs)",
+      "title": "Per-Stage Duration",
+      "description": "Stage durations from structured logs. Filter by pipeline and run_no.",
       "type": "barchart",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
       "targets": [
         {
-          "expr": "cicd_stage_duration_seconds_sum{pipeline=~\"$pipeline\"}",
-          "legendFormat": "{{stage}}"
+          "expr": "{service_name=\"cicd-server\"} |= \"Stage\" |= \"finished\" | json | pipeline=~\"$pipeline\" | run_no=~\"$run_no\" | stage!=\"\" | duration_sec!=\"\" | line_format \"{{.stage}} {{.duration_sec}}\"",
+          "legendFormat": "{{stage}}",
+          "refId": "A"
         }
-      ],
-      "fieldConfig": {
-        "defaults": { "unit": "s", "color": { "mode": "palette-classic" } },
-        "overrides": []
-      }
+      ]
     },
     {
-      "title": "Job Duration (aggregated across runs)",
+      "title": "Per-Job Duration",
+      "description": "Job durations from structured logs. Filter by pipeline and run_no.",
       "type": "barchart",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
       "targets": [
         {
-          "expr": "cicd_job_duration_seconds_sum{pipeline=~\"$pipeline\"}",
-          "legendFormat": "{{stage}}/{{job}}"
+          "expr": "{service_name=\"cicd-server\"} |= \"Completed job\" | json | pipeline=~\"$pipeline\" | run_no=~\"$run_no\" | job!=\"\" | duration_sec!=\"\" | line_format \"{{.stage}}/{{.job}} {{.duration_sec}}\"",
+          "legendFormat": "{{stage}}/{{job}}",
+          "refId": "A"
         }
-      ],
-      "fieldConfig": {
-        "defaults": { "unit": "s", "color": { "mode": "palette-classic" } },
-        "overrides": []
-      }
+      ]
     },
     {
       "title": "Job Status Breakdown (success/fail counts)",
       "type": "piechart",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
       "targets": [
         {
-          "expr": "sum by (status) (cicd_job_runs_total{pipeline=~\"$pipeline\"})",
-          "legendFormat": "{{status}}"
+          "expr": "sum by (status) (count_over_time({service_name=\"cicd-server\"} | json | pipeline=~\"$pipeline\" | run_no=~\"$run_no\" | job!=\"\" | status=~\"success|failed\" | message=~\"(Completed|Failed) job.*\" [$__range]))",
+          "legendFormat": "{{status}}",
+          "refId": "A"
         }
       ]
     },
     {
-      "title": "Job Runs by Stage",
+      "title": "Stage & Job Details",
       "type": "table",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "h": 10, "w": 12, "x": 12, "y": 8 },
+      "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
       "targets": [
         {
-          "expr": "cicd_job_runs_total{pipeline=~\"$pipeline\"}",
-          "format": "table",
-          "instant": true
+          "expr": "{service_name=\"cicd-server\"} | json | pipeline=~\"$pipeline\" | run_no=~\"$run_no\" | job!=\"\" | duration_sec!=\"\" | message=~\"(Completed|Failed) job.*\" | line_format \"{{.stage}} {{.job}} {{.status}} {{.duration_sec}}\"",
+          "refId": "A"
         }
       ],
       "transformations": [
         {
+          "id": "extractFields",
+          "options": { "source": "labels", "format": "auto" }
+        },
+        {
           "id": "organize",
           "options": {
-            "excludeByName": { "Time": true, "__name__": true, "instance": true, "job": false, "pipeline": true },
-            "renameByName": { "stage": "Stage", "job": "Job", "status": "Status", "Value": "Count" }
+            "includeByName": {
+              "stage": true,
+              "job": true,
+              "status": true,
+              "duration_sec": true
+            },
+            "renameByName": {
+              "stage": "Stage",
+              "job": "Job",
+              "status": "Status",
+              "duration_sec": "Duration(s)"
+            }
           }
         }
       ]
     },
     {
-      "title": "Per-Run Job Logs (select pipeline + run_no above)",
+      "title": "Per-Run Execution Logs",
       "type": "logs",
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 16 },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 18 },
       "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
       "targets": [
         {

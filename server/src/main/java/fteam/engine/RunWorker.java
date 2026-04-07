@@ -207,6 +207,14 @@ public class RunWorker extends Worker {
 
           double stageDurationSec = Duration.between(stageStart, stageEnd).toMillis() / 1000.0;
           MetricsRegistry.getInstance().recordStageDuration(pipeline, stageName, stageDurationSec);
+
+          MDC.put("stage", stageName);
+          MDC.put("duration_sec", String.format("%.3f", stageDurationSec));
+          MDC.put("status", stageSuccess ? "success" : "failed");
+          logger.info("Stage {} finished: {}", stageName, stageSuccess ? "success" : "failed");
+          MDC.remove("stage");
+          MDC.remove("duration_sec");
+          MDC.remove("status");
         }
 
         addMessage("");
