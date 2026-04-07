@@ -1,77 +1,157 @@
 {
-  "annotations": { "list": [] },
-  "editable": true,
-  "fiscalYearStartMonth": 0,
-  "graphTooltip": 0,
-  "id": null,
-  "links": [],
-  "panels": [
-    {
-      "title": "Logs",
-      "type": "logs",
-      "gridPos": { "h": 20, "w": 24, "x": 0, "y": 0 },
-      "datasource": { "type": "loki" },
-      "targets": [
-        {
-          "expr": "{service_name=\"cicd-server\"} | json | pipeline=~\"$pipeline\" | run_no=~\"$run_no\" | stage=~\"$stage\" | job=~\"$job\" | source=~\"$source\"",
-          "refId": "A"
-        }
-      ],
-      "options": {
-        "showTime": true,
-        "showLabels": true,
-        "showCommonLabels": false,
-        "wrapLogMessage": true,
-        "prettifyLogMessage": false,
-        "enableLogDetails": true,
-        "dedupStrategy": "none",
-        "sortOrder": "Descending"
-      }
-    }
-  ],
-  "schemaVersion": 39,
-  "tags": ["cicd", "logs"],
-  "templating": {
+  "annotations": {
     "list": [
       {
-        "name": "pipeline",
-        "type": "textbox",
-        "current": { "text": ".*", "value": ".*" },
-        "label": "Pipeline"
-      },
-      {
-        "name": "run_no",
-        "type": "textbox",
-        "current": { "text": ".*", "value": ".*" },
-        "label": "Run No"
-      },
-      {
-        "name": "stage",
-        "type": "textbox",
-        "current": { "text": ".*", "value": ".*" },
-        "label": "Stage"
-      },
-      {
-        "name": "job",
-        "type": "textbox",
-        "current": { "text": ".*", "value": ".*" },
-        "label": "Job"
-      },
-      {
-        "name": "source",
-        "type": "custom",
-        "current": { "text": ".*", "value": ".*" },
-        "query": ".*,system,container",
-        "label": "Source",
-        "options": [
-          { "text": "All", "value": ".*", "selected": true },
-          { "text": "system", "value": "system", "selected": false },
-          { "text": "container", "value": "container", "selected": false }
-        ]
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
       }
     ]
   },
-  "time": { "from": "now-1h", "to": "now" },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "loki"
+      },
+      "gridPos": {
+        "h": 16,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "dedupStrategy": "none",
+        "enableInfiniteScrolling": false,
+        "enableLogDetails": true,
+        "showControls": false,
+        "showTime": false,
+        "sortOrder": "Descending",
+        "unwrappedColumns": false,
+        "wrapLogMessage": false
+      },
+      "pluginVersion": "12.4.2",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki"
+          },
+          "direction": "backward",
+          "editorMode": "code",
+          "expr": "{service_name=\"cicd-server\"} | json | pipeline=~\"$pipeline\" | run_no=~\"$run_no\" | stage=~\"$stage\" | job=~\"$job\" | source=~\"$source\"\n",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "Logs",
+      "type": "logs"
+    }
+  ],
+  "preload": false,
+  "schemaVersion": 42,
+  "tags": [],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        },
+        "label": "Pipeline",
+        "name": "pipeline",
+        "options": [
+          {
+            "selected": true,
+            "text": ".*",
+            "value": ".*"
+          }
+        ],
+        "query": ".*",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        },
+        "label": "Run No",
+        "name": "run_no",
+        "options": [
+          {
+            "selected": true,
+            "text": ".*",
+            "value": ".*"
+          }
+        ],
+        "query": ".*",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        },
+        "label": "Stage",
+        "name": "stage",
+        "options": [
+          {
+            "selected": true,
+            "text": ".*",
+            "value": ".*"
+          }
+        ],
+        "query": ".*",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        },
+        "label": "Job",
+        "name": "job",
+        "options": [
+          {
+            "selected": true,
+            "text": ".*",
+            "value": ".*"
+          }
+        ],
+        "query": ".*",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        },
+        "label": "Source",
+        "name": "source",
+        "options": [],
+        "query": ".*, system, container",
+        "type": "custom",
+        "valuesFormat": "csv"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
   "title": "Logs Viewer",
-  "uid": "logs-viewer"
+  "uid": "glxsrt",
+  "weekStart": ""
 }
