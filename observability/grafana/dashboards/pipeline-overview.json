@@ -1,7 +1,5 @@
 {
-  "annotations": {
-    "list": []
-  },
+  "annotations": { "list": [] },
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
@@ -10,81 +8,79 @@
   "panels": [
     {
       "title": "Pipeline Runs by Status",
-      "type": "barchart",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 0
-      },
-      "datasource": {
-        "type": "prometheus"
-      },
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus" },
       "targets": [
         {
-          "expr": "sum by (pipeline, status) (cicd_pipeline_runs_total)",
-          "legendFormat": "{{pipeline}} - {{status}}"
+          "expr": "cicd_pipeline_runs_total",
+          "legendFormat": "{{pipeline}} ({{status}})",
+          "instant": true
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "palette-classic"
+          "color": { "mode": "palette-classic" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "green", "value": null }]
           }
         },
         "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
       }
     },
     {
-      "title": "Pipeline Duration Over Time",
-      "type": "timeseries",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 0
-      },
-      "datasource": {
-        "type": "prometheus"
-      },
+      "title": "Pipeline Duration (seconds)",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus" },
       "targets": [
         {
-          "expr": "rate(cicd_pipeline_duration_seconds_sum[5m]) / rate(cicd_pipeline_duration_seconds_count[5m])",
-          "legendFormat": "{{pipeline}} avg duration"
+          "expr": "cicd_pipeline_duration_seconds_sum",
+          "legendFormat": "{{pipeline}} total",
+          "instant": true
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "s"
+          "unit": "s",
+          "color": { "mode": "palette-classic" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "green", "value": null }]
+          }
         },
         "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
       }
     },
     {
       "title": "Recent Pipeline Runs",
       "type": "table",
-      "gridPos": {
-        "h": 10,
-        "w": 24,
-        "x": 0,
-        "y": 8
-      },
-      "datasource": {
-        "type": "loki"
-      },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 8 },
+      "datasource": { "type": "loki" },
       "targets": [
         {
-          "expr": "{service_name=\"cicd-server\"} |= \"Pipeline\" |= \"finished\" | json | line_format \"{{.pipeline}} {{.run_no}} {{.branch}} {{.commit}} {{.status}} {{.duration_sec}}\"",
+          "expr": "{service_name=\"cicd-server\"} |= \"Pipeline\" |= \"finished\" | json",
           "refId": "A"
         }
       ],
       "transformations": [
         {
           "id": "extractFields",
-          "options": {
-            "source": "labels",
-            "format": "auto"
-          }
+          "options": { "source": "labels", "format": "auto" }
         },
         {
           "id": "organize",
@@ -113,28 +109,9 @@
     }
   ],
   "schemaVersion": 39,
-  "tags": [
-    "cicd",
-    "pipeline"
-  ],
-  "templating": {
-    "list": [
-      {
-        "current": {},
-        "datasource": {
-          "type": "prometheus"
-        },
-        "definition": "label_values(cicd_pipeline_runs_total, pipeline)",
-        "name": "pipeline",
-        "query": "label_values(cicd_pipeline_runs_total, pipeline)",
-        "type": "query"
-      }
-    ]
-  },
-  "time": {
-    "from": "now-6h",
-    "to": "now"
-  },
+  "tags": ["cicd", "pipeline"],
+  "templating": { "list": [] },
+  "time": { "from": "now-6h", "to": "now" },
   "title": "Pipeline Overview",
   "uid": "pipeline-overview"
 }

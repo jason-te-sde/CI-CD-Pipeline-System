@@ -1,7 +1,5 @@
 {
-  "annotations": {
-    "list": []
-  },
+  "annotations": { "list": [] },
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
@@ -11,15 +9,8 @@
     {
       "title": "Logs",
       "type": "logs",
-      "gridPos": {
-        "h": 20,
-        "w": 24,
-        "x": 0,
-        "y": 0
-      },
-      "datasource": {
-        "type": "loki"
-      },
+      "gridPos": { "h": 20, "w": 24, "x": 0, "y": 0 },
+      "datasource": { "type": "loki" },
       "targets": [
         {
           "expr": "{service_name=\"cicd-server\"} | json | pipeline=~\"$pipeline\" | run_no=~\"$run_no\" | stage=~\"$stage\" | job=~\"$job\" | source=~\"$source\"",
@@ -39,68 +30,48 @@
     }
   ],
   "schemaVersion": 39,
-  "tags": [
-    "cicd",
-    "logs"
-  ],
+  "tags": ["cicd", "logs"],
   "templating": {
     "list": [
       {
         "name": "pipeline",
-        "type": "custom",
-        "current": {
-          "text": ".*",
-          "value": ".*"
-        },
-        "query": ".*",
+        "type": "textbox",
+        "current": { "text": ".*", "value": ".*" },
         "label": "Pipeline"
       },
       {
         "name": "run_no",
-        "type": "custom",
-        "current": {
-          "text": ".*",
-          "value": ".*"
-        },
-        "query": ".*",
+        "type": "textbox",
+        "current": { "text": ".*", "value": ".*" },
         "label": "Run No"
       },
       {
         "name": "stage",
-        "type": "custom",
-        "current": {
-          "text": ".*",
-          "value": ".*"
-        },
-        "query": ".*",
+        "type": "textbox",
+        "current": { "text": ".*", "value": ".*" },
         "label": "Stage"
       },
       {
         "name": "job",
-        "type": "custom",
-        "current": {
-          "text": ".*",
-          "value": ".*"
-        },
-        "query": ".*",
+        "type": "textbox",
+        "current": { "text": ".*", "value": ".*" },
         "label": "Job"
       },
       {
         "name": "source",
         "type": "custom",
-        "current": {
-          "text": ".*",
-          "value": ".*"
-        },
+        "current": { "text": ".*", "value": ".*" },
         "query": ".*,system,container",
-        "label": "Source"
+        "label": "Source",
+        "options": [
+          { "text": "All", "value": ".*", "selected": true },
+          { "text": "system", "value": "system", "selected": false },
+          { "text": "container", "value": "container", "selected": false }
+        ]
       }
     ]
   },
-  "time": {
-    "from": "now-1h",
-    "to": "now"
-  },
+  "time": { "from": "now-1h", "to": "now" },
   "title": "Logs Viewer",
   "uid": "logs-viewer"
 }
