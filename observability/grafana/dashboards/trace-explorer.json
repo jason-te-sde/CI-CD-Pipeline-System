@@ -101,69 +101,13 @@
       ],
       "title": "Recent Traces",
       "type": "table"
-    },
-    {
-      "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
-      },
-      "gridPos": {
-        "h": 27,
-        "w": 24,
-        "x": 0,
-        "y": 8
-      },
-      "id": 2,
-      "options": {
-        "spanFilters": {
-          "adhocFilters": [],
-          "criticalPathOnly": false,
-          "matchesOnly": false
-        }
-      },
-      "pluginVersion": "12.4.2",
-      "targets": [
-        {
-          "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
-          },
-          "limit": 20,
-          "metricsQueryType": "range",
-          "query": "$trace_id",
-          "queryType": "traceql",
-          "refId": "A",
-          "serviceMapUseNativeHistograms": false,
-          "tableType": "traces"
-        }
-      ],
-      "title": "Trace Detail",
-      "type": "traces"
     }
   ],
   "preload": false,
   "schemaVersion": 42,
   "tags": [],
   "templating": {
-    "list": [
-      {
-        "current": {
-          "text": "",
-          "value": ""
-        },
-        "label": "Trace ID",
-        "name": "trace_id",
-        "options": [
-          {
-            "selected": true,
-            "text": "",
-            "value": ""
-          }
-        ],
-        "query": "",
-        "type": "textbox"
-      }
-    ]
+    "list": []
   },
   "time": {
     "from": "now-6h",
