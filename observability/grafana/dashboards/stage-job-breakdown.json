@@ -1,5 +1,7 @@
 {
-  "annotations": { "list": [] },
+  "annotations": {
+    "list": []
+  },
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
@@ -10,8 +12,15 @@
       "title": "Per-Stage Duration",
       "description": "Stage durations from structured logs. Filter by pipeline and run_no.",
       "type": "barchart",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
-      "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "loki"
+      },
       "targets": [
         {
           "expr": "{service_name=\"cicd-server\"} |= \"Stage\" |= \"finished\" | json | pipeline=~\"$pipeline\" | run_no=~\"$run_no\" | stage!=\"\" | duration_sec!=\"\" | line_format \"{{.stage}} {{.duration_sec}}\"",
@@ -24,8 +33,15 @@
       "title": "Per-Job Duration",
       "description": "Job durations from structured logs. Filter by pipeline and run_no.",
       "type": "barchart",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
-      "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "loki"
+      },
       "targets": [
         {
           "expr": "{service_name=\"cicd-server\"} |= \"Completed job\" | json | pipeline=~\"$pipeline\" | run_no=~\"$run_no\" | job!=\"\" | duration_sec!=\"\" | line_format \"{{.stage}}/{{.job}} {{.duration_sec}}\"",
@@ -37,8 +53,15 @@
     {
       "title": "Job Status Breakdown (success/fail counts)",
       "type": "piechart",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
-      "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "loki"
+      },
       "targets": [
         {
           "expr": "sum by (status) (count_over_time({service_name=\"cicd-server\"} | json | pipeline=~\"$pipeline\" | run_no=~\"$run_no\" | job!=\"\" | status=~\"success|failed\" | message=~\"(Completed|Failed) job.*\" [$__range]))",
@@ -50,8 +73,15 @@
     {
       "title": "Stage & Job Details",
       "type": "table",
-      "gridPos": { "h": 10, "w": 12, "x": 12, "y": 8 },
-      "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "datasource": {
+        "type": "loki"
+      },
       "targets": [
         {
           "expr": "{service_name=\"cicd-server\"} | json | pipeline=~\"$pipeline\" | run_no=~\"$run_no\" | job!=\"\" | duration_sec!=\"\" | message=~\"(Completed|Failed) job.*\" | line_format \"{{.stage}} {{.job}} {{.status}} {{.duration_sec}}\"",
@@ -61,7 +91,10 @@
       "transformations": [
         {
           "id": "extractFields",
-          "options": { "source": "labels", "format": "auto" }
+          "options": {
+            "source": "labels",
+            "format": "auto"
+          }
         },
         {
           "id": "organize",
@@ -85,8 +118,15 @@
     {
       "title": "Per-Run Execution Logs",
       "type": "logs",
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 18 },
-      "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 18
+      },
+      "datasource": {
+        "type": "loki"
+      },
       "targets": [
         {
           "expr": "{service_name=\"cicd-server\"} | json | pipeline=~\"$pipeline\" | run_no=~\"$run_no\" | stage!=\"\"",
@@ -102,12 +142,18 @@
     }
   ],
   "schemaVersion": 39,
-  "tags": ["cicd", "stage", "job"],
+  "tags": [
+    "cicd",
+    "stage",
+    "job"
+  ],
   "templating": {
     "list": [
       {
         "current": {},
-        "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+        "datasource": {
+          "type": "prometheus"
+        },
         "definition": "label_values(cicd_pipeline_runs_total, pipeline)",
         "name": "pipeline",
         "query": "label_values(cicd_pipeline_runs_total, pipeline)",
@@ -116,30 +162,19 @@
       {
         "name": "run_no",
         "type": "textbox",
-        "current": { "text": ".*", "value": ".*" },
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        },
         "label": "Run No",
         "query": ".*"
       }
     ]
   },
-  "time": { "from": "now-6h", "to": "now" },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
   "title": "Stage & Job Breakdown",
-  "uid": "stage-job-breakdown",
-  "__inputs": [
-    {
-      "name": "DS_PROMETHEUS",
-      "label": "Prometheus",
-      "type": "datasource",
-      "pluginId": "prometheus",
-      "pluginName": "Prometheus"
-    },
-    {
-      "name": "DS_LOKI",
-      "label": "Loki",
-      "type": "datasource",
-      "pluginId": "loki",
-      "pluginName": "Loki"
-    }
-  ],
-  "__requires": []
+  "uid": "stage-job-breakdown"
 }

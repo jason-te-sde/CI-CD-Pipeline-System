@@ -1,5 +1,7 @@
 {
-  "annotations": { "list": [] },
+  "annotations": {
+    "list": []
+  },
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
@@ -9,8 +11,15 @@
     {
       "title": "Pipeline Runs by Status",
       "type": "barchart",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus"
+      },
       "targets": [
         {
           "expr": "sum by (pipeline, status) (cicd_pipeline_runs_total)",
@@ -18,15 +27,26 @@
         }
       ],
       "fieldConfig": {
-        "defaults": { "color": { "mode": "palette-classic" } },
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
         "overrides": []
       }
     },
     {
       "title": "Pipeline Duration Over Time",
       "type": "timeseries",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus"
+      },
       "targets": [
         {
           "expr": "rate(cicd_pipeline_duration_seconds_sum[5m]) / rate(cicd_pipeline_duration_seconds_count[5m])",
@@ -34,15 +54,24 @@
         }
       ],
       "fieldConfig": {
-        "defaults": { "unit": "s" },
+        "defaults": {
+          "unit": "s"
+        },
         "overrides": []
       }
     },
     {
       "title": "Recent Pipeline Runs",
       "type": "table",
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 8 },
-      "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "loki"
+      },
       "targets": [
         {
           "expr": "{service_name=\"cicd-server\"} |= \"Pipeline\" |= \"finished\" | json | line_format \"{{.pipeline}} {{.run_no}} {{.branch}} {{.commit}} {{.status}} {{.duration_sec}}\"",
@@ -84,12 +113,17 @@
     }
   ],
   "schemaVersion": 39,
-  "tags": ["cicd", "pipeline"],
+  "tags": [
+    "cicd",
+    "pipeline"
+  ],
   "templating": {
     "list": [
       {
         "current": {},
-        "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+        "datasource": {
+          "type": "prometheus"
+        },
         "definition": "label_values(cicd_pipeline_runs_total, pipeline)",
         "name": "pipeline",
         "query": "label_values(cicd_pipeline_runs_total, pipeline)",
@@ -97,24 +131,10 @@
       }
     ]
   },
-  "time": { "from": "now-6h", "to": "now" },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
   "title": "Pipeline Overview",
-  "uid": "pipeline-overview",
-  "__inputs": [
-    {
-      "name": "DS_PROMETHEUS",
-      "label": "Prometheus",
-      "type": "datasource",
-      "pluginId": "prometheus",
-      "pluginName": "Prometheus"
-    },
-    {
-      "name": "DS_LOKI",
-      "label": "Loki",
-      "type": "datasource",
-      "pluginId": "loki",
-      "pluginName": "Loki"
-    }
-  ],
-  "__requires": []
+  "uid": "pipeline-overview"
 }
