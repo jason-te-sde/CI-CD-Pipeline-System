@@ -15,3 +15,43 @@ server:
     nodePort: 30080
   mongo:
     db: cicd
+
+prometheus:
+  image: prom/prometheus
+  service:
+    port: 9090
+  pvc:
+    size: 2Gi
+  retention: 7d
+
+loki:
+  image: grafana/loki
+  service:
+    port: 3100
+  pvc:
+    size: 2Gi
+
+tempo:
+  image: grafana/tempo:2.6.1
+  service:
+    httpPort: 3200
+    grpcPort: 4317
+  pvc:
+    size: 2Gi
+
+otelCollector:
+  image: otel/opentelemetry-collector-contrib
+  service:
+    grpcPort: 4317
+    httpPort: 4318
+
+grafana:
+  image: grafana/grafana
+  service:
+    type: NodePort
+    port: 3000
+    nodePort: 30300
+  pvc:
+    size: 1Gi
+  adminUser: admin
+  adminPassword: admin
