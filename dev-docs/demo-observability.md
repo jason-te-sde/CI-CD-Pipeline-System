@@ -105,7 +105,7 @@ Observability data persists across pod restarts via PVCs.
 kubectl get pvc
 
 # Delete Prometheus pod to simulate restart
-kubectl delete pod $(kubectl get pods -o name | grep prometheus | head -1)
+kubectl delete $(kubectl get pods -o name | grep prometheus | head -1)
 kubectl get pods -w   # Wait for replacement pod to be Running
 ```
 
