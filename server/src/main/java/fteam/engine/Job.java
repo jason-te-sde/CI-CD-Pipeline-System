@@ -82,19 +82,24 @@ public class Job implements Runnable {
 
       status = JobStatus.SUCCESS;
       jobSpan.setStatus(StatusCode.OK);
-      logger.info("Completed job: {}", name);
     } catch (Exception e) {
       status = JobStatus.FAILED;
       errorMessage = e.getMessage();
       jobSpan.setStatus(StatusCode.ERROR, errorMessage);
       jobSpan.recordException(e);
-      logger.error("Failed job: {} - {}", name, errorMessage);
     } finally {
       endTime = OffsetDateTime.now();
+      String jobStatus = (status == JobStatus.SUCCESS) ? "success" : "failed";
       if (pipelineName != null && startTime != null) {
         double durationSec = Duration.between(startTime, endTime).toMillis() / 1000.0;
-        String jobStatus = (status == JobStatus.SUCCESS) ? "success" : "failed";
+        MDC.put("duration_sec", String.format("%.3f", durationSec));
+        MDC.put("status", jobStatus);
         MetricsRegistry.getInstance().recordJobRun(pipelineName, stage, name, jobStatus, durationSec);
+      }
+      if (status == JobStatus.SUCCESS) {
+        logger.info("Completed job: {}", name);
+      } else {
+        logger.error("Failed job: {} - {}", name, errorMessage);
       }
       jobSpan.end();
       jobScope.close();

@@ -22,6 +22,8 @@ public class RunWorker extends Worker {
 
   private final String configurationString;
   private final File repoDir;
+  private String gitBranch = "";
+  private String gitCommit = "";
 
   private RunWorker(String configStr, File repoDir) {
     this.configurationString = configStr;
@@ -30,6 +32,11 @@ public class RunWorker extends Worker {
 
   public static RunWorker fromFileString(String fileString, File repoDir) {
     return new RunWorker(fileString, repoDir);
+  }
+
+  public void setGitInfo(String branch, String commit) {
+    this.gitBranch = (branch == null) ? "" : branch;
+    this.gitCommit = (commit == null) ? "" : commit;
   }
 
   @Override
@@ -71,7 +78,7 @@ public class RunWorker extends Worker {
     String traceId = pipelineSpan.getSpanContext().getTraceId();
 
     OffsetDateTime pipelineStart = OffsetDateTime.now();
-    ds.startRun(pipeline, runNoNum, pipelineStart, "", "", "");
+    ds.startRun(pipeline, runNoNum, pipelineStart, "", gitBranch, gitCommit);
     ds.setTraceId(pipeline, runNoNum, traceId);
 
     logger.info("Starting pipeline: {} run: {} traceId: {}", pipeline, runNoNum, traceId);
@@ -200,6 +207,14 @@ public class RunWorker extends Worker {
 
           double stageDurationSec = Duration.between(stageStart, stageEnd).toMillis() / 1000.0;
           MetricsRegistry.getInstance().recordStageDuration(pipeline, stageName, stageDurationSec);
+
+          MDC.put("stage", stageName);
+          MDC.put("duration_sec", String.format("%.3f", stageDurationSec));
+          MDC.put("status", stageSuccess ? "success" : "failed");
+          logger.info("Stage {} finished: {}", stageName, stageSuccess ? "success" : "failed");
+          MDC.remove("stage");
+          MDC.remove("duration_sec");
+          MDC.remove("status");
         }
 
         addMessage("");
@@ -262,6 +277,10 @@ public class RunWorker extends Worker {
       pipelineSpan.end();
       pipelineScope.close();
 
+      MDC.put("branch", gitBranch);
+      MDC.put("commit", gitCommit);
+      MDC.put("duration_sec", String.format("%.3f", durationSec));
+      MDC.put("status", pipelineStatus);
       logger.info("Pipeline {} run {} finished: {}", pipeline, runNoNum, pipelineStatus);
       MDC.remove("pipeline");
       MDC.remove("run_no");
