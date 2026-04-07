@@ -42,20 +42,38 @@
       "title": "Recent Pipeline Runs",
       "type": "table",
       "gridPos": { "h": 10, "w": 24, "x": 0, "y": 8 },
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
       "targets": [
         {
-          "expr": "cicd_pipeline_runs_total",
-          "format": "table",
-          "instant": true
+          "expr": "{service_name=\"cicd-server\"} |= \"Pipeline\" |= \"finished\" | json | line_format \"{{.pipeline}} {{.run_no}} {{.level}} {{.message}}\"",
+          "refId": "A"
         }
       ],
       "transformations": [
         {
+          "id": "extractFields",
+          "options": {
+            "source": "labels",
+            "format": "auto"
+          }
+        },
+        {
           "id": "organize",
           "options": {
-            "excludeByName": { "Time": true, "__name__": true, "instance": true, "job": true },
-            "renameByName": { "pipeline": "Pipeline", "status": "Status", "Value": "Runs" }
+            "includeByName": {
+              "Time": true,
+              "pipeline": true,
+              "run_no": true,
+              "source": true,
+              "message": true
+            },
+            "renameByName": {
+              "Time": "Timestamp",
+              "pipeline": "Name",
+              "run_no": "Run#",
+              "source": "Source",
+              "message": "Status/Details"
+            }
           }
         }
       ]
@@ -85,6 +103,13 @@
       "type": "datasource",
       "pluginId": "prometheus",
       "pluginName": "Prometheus"
+    },
+    {
+      "name": "DS_LOKI",
+      "label": "Loki",
+      "type": "datasource",
+      "pluginId": "loki",
+      "pluginName": "Loki"
     }
   ],
   "__requires": []

@@ -7,7 +7,7 @@
   "links": [],
   "panels": [
     {
-      "title": "Stage Duration",
+      "title": "Stage Duration (aggregated across runs)",
       "type": "barchart",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
@@ -23,7 +23,7 @@
       }
     },
     {
-      "title": "Job Duration",
+      "title": "Job Duration (aggregated across runs)",
       "type": "barchart",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
@@ -39,7 +39,7 @@
       }
     },
     {
-      "title": "Job Status Breakdown",
+      "title": "Job Status Breakdown (success/fail counts)",
       "type": "piechart",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
@@ -71,6 +71,24 @@
           }
         }
       ]
+    },
+    {
+      "title": "Per-Run Job Logs (select pipeline + run_no above)",
+      "type": "logs",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 16 },
+      "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
+      "targets": [
+        {
+          "expr": "{service_name=\"cicd-server\"} | json | pipeline=~\"$pipeline\" | run_no=~\"$run_no\" | stage!=\"\"",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": true,
+        "enableLogDetails": true,
+        "sortOrder": "Ascending"
+      }
     }
   ],
   "schemaVersion": 39,
@@ -84,6 +102,13 @@
         "name": "pipeline",
         "query": "label_values(cicd_pipeline_runs_total, pipeline)",
         "type": "query"
+      },
+      {
+        "name": "run_no",
+        "type": "textbox",
+        "current": { "text": ".*", "value": ".*" },
+        "label": "Run No",
+        "query": ".*"
       }
     ]
   },
@@ -97,6 +122,13 @@
       "type": "datasource",
       "pluginId": "prometheus",
       "pluginName": "Prometheus"
+    },
+    {
+      "name": "DS_LOKI",
+      "label": "Loki",
+      "type": "datasource",
+      "pluginId": "loki",
+      "pluginName": "Loki"
     }
   ],
   "__requires": []
