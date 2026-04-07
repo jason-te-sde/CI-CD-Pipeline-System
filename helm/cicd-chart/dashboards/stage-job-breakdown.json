@@ -19,10 +19,6 @@
       ],
       "transformations": [
         {
-          "id": "extractFields",
-          "options": { "source": "labels", "format": "auto" }
-        },
-        {
           "id": "organize",
           "options": {
             "includeByName": { "stage": true, "status": true, "duration_sec": true },
@@ -38,15 +34,11 @@
       "datasource": { "type": "loki" },
       "targets": [
         {
-          "expr": "{service_name=\"cicd-server\"} | json | pipeline=~\"$pipeline\" | run_no=~\"$run_no\" | job!=\"\" | duration_sec!=\"\" | message=~\"(Completed|Failed) job.*\"",
+          "expr": "{service_name=\"cicd-server\"} |= \"Completed job\" or |= \"Failed job\" | json | pipeline=~\"$pipeline\" | run_no=~\"$run_no\" | job!=\"\" | duration_sec!=\"\"",
           "refId": "A"
         }
       ],
       "transformations": [
-        {
-          "id": "extractFields",
-          "options": { "source": "labels", "format": "auto" }
-        },
         {
           "id": "organize",
           "options": {
@@ -63,7 +55,7 @@
       "datasource": { "type": "loki" },
       "targets": [
         {
-          "expr": "sum by (status) (count_over_time({service_name=\"cicd-server\"} | json | pipeline=~\"$pipeline\" | run_no=~\"$run_no\" | job!=\"\" | message=~\"(Completed|Failed) job.*\" [$__auto]))",
+          "expr": "sum by (status) (count_over_time({service_name=\"cicd-server\"} |= \"Completed job\" or |= \"Failed job\" | json | pipeline=~\"$pipeline\" | run_no=~\"$run_no\" | job!=\"\" [$__auto]))",
           "legendFormat": "{{status}}",
           "refId": "A"
         }

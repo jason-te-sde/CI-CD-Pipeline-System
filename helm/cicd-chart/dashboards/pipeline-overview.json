@@ -79,10 +79,6 @@
       ],
       "transformations": [
         {
-          "id": "extractFields",
-          "options": { "source": "labels", "format": "auto" }
-        },
-        {
           "id": "organize",
           "options": {
             "includeByName": {

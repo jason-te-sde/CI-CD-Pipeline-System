@@ -22,6 +22,14 @@
           "limit": 20,
           "refId": "A"
         }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": { "nested": true }
+          }
+        }
       ]
     },
     {
@@ -31,7 +39,7 @@
       "datasource": { "type": "tempo", "uid": "tempo" },
       "targets": [
         {
-          "queryType": "traceql",
+          "queryType": "traceId",
           "query": "$trace_id",
           "refId": "A"
         }
