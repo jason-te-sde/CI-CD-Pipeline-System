@@ -117,7 +117,8 @@ Go back to Grafana → Pipeline Overview. Data is still present after pod restar
 
 ```bash
 # Stop port-forwards
-kill %1 %2 2>/dev/null
+pkill -f "port-forward.*8080" 2>/dev/null
+pkill -f "port-forward.*3000" 2>/dev/null
 
 # Remove all resources
 helm uninstall cicd
