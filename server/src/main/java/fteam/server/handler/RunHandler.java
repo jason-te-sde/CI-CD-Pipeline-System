@@ -2,6 +2,8 @@ package fteam.server.handler;
 
 import fteam.engine.WorkerManager;
 import fteam.engine.git.GitUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.net.URLDecoder;
@@ -16,6 +18,7 @@ import java.util.List;
 
 public class RunHandler implements HttpHandler {
 
+  private static final Logger logger = LoggerFactory.getLogger(RunHandler.class);
   private final WorkerManager wm;
 
   public RunHandler(WorkerManager wm) {
@@ -82,7 +85,7 @@ public class RunHandler implements HttpHandler {
 
   private void handleGet(HttpExchange exchange) throws IOException {
     String query = exchange.getRequestURI().getQuery();
-    System.out.println("RUN query=" + query);
+    logger.info("RUN query={}", query);
 
     String file = getQueryParam(query, "file");
     String repo = getQueryParam(query, "repo");

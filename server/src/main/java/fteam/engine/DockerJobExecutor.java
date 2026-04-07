@@ -3,15 +3,23 @@ package fteam.engine;
 import com.github.dockerjava.api.DockerClient;
 import com.github.dockerjava.api.command.CreateContainerResponse;
 import com.github.dockerjava.api.model.Bind;
+import com.github.dockerjava.api.model.Frame;
 import com.github.dockerjava.api.model.HostConfig;
 import com.github.dockerjava.api.model.Volume;
 import com.github.dockerjava.core.DockerClientBuilder;
+import com.github.dockerjava.core.command.ExecStartResultCallback;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 
 import java.io.File;
 import java.util.List;
+import java.util.Map;
 
 public class DockerJobExecutor {
 
+  private static final Logger logger = LoggerFactory.getLogger(DockerJobExecutor.class);
   private final DockerClient docker;
 
   public DockerJobExecutor() {
@@ -30,7 +38,7 @@ public class DockerJobExecutor {
     try {
       docker.pullImageCmd(image).start().awaitCompletion();
     } catch (Exception e) {
-      System.out.println("WARN: image pull failed (" + e.getMessage() + "), trying local image");
+      logger.warn("Image pull failed ({}), trying local image", e.getMessage());
     }
 
     // 2. merge scripts into one shell command
@@ -63,9 +71,25 @@ public class DockerJobExecutor {
           .withCmd("sh", "-c", joined)
           .exec();
 
-      // 7. stream logs
+      // 7. stream container logs via SLF4J with source=container
+      Map<String, String> parentMdc = MDC.getCopyOfContextMap();
       docker.execStartCmd(execCreate.getId())
-          .exec(new com.github.dockerjava.core.command.ExecStartResultCallback(System.out, System.err))
+          .exec(new ExecStartResultCallback() {
+            @Override
+            public void onNext(Frame frame) {
+              if (frame != null && frame.getPayload() != null) {
+                String line = new String(frame.getPayload()).stripTrailing();
+                if (!line.isEmpty()) {
+                  if (parentMdc != null) {
+                    MDC.setContextMap(parentMdc);
+                  }
+                  MDC.put("source", "container");
+                  logger.info("{}", line);
+                  MDC.put("source", "system");
+                }
+              }
+            }
+          })
           .awaitCompletion();
 
       // 8. inspect exit code

@@ -13,6 +13,10 @@ spec:
     metadata:
       labels:
         app: {{ .Release.Name }}-cicd-server
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
     spec:
       serviceAccountName: {{ .Release.Name }}-cicd-server
       containers:
@@ -32,3 +36,7 @@ spec:
                 configMapKeyRef:
                   name: {{ .Release.Name }}-server-configmap
                   key: mongo-db
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://{{ .Release.Name }}-otel-collector-service:{{ .Values.otelCollector.service.grpcPort }}"
+            - name: OTEL_SERVICE_NAME
+              value: "cicd-server"

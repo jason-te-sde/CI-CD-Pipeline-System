@@ -149,6 +149,7 @@ public class ReportService {
     sb.append("  name: ").append(nzs(runDoc.getString("pipeline"))).append("\n");
     sb.append("  run-no: ").append(nzi(runDoc.getInteger("runNo"))).append("\n");
     sb.append("  status: ").append(nzs(runDoc.getString("status"))).append("\n");
+    sb.append("  trace-id: ").append(nzs(runDoc.getString("traceId"))).append("\n");
     sb.append("  start: ").append(fmtDate(runDoc.getDate("startTime"))).append("\n");
     sb.append("  end: ").append(fmtDate(runDoc.getDate("endTime"))).append("\n");
   }

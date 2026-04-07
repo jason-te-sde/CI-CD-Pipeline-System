@@ -50,6 +50,25 @@ dependencies {
     implementation "com.github.docker-java:docker-java-transport-httpclient5:3.7.1"
     implementation 'javax.ws.rs:javax.ws.rs-api:2.1.1'
     implementation 'io.kubernetes:client-java:21.0.0'
+
+    // Prometheus metrics
+    implementation 'io.prometheus:simpleclient:0.16.0'
+    implementation 'io.prometheus:simpleclient_common:0.16.0'
+    implementation 'io.prometheus:simpleclient_hotspot:0.16.0'
+
+    // Structured JSON logging
+    implementation 'ch.qos.logback:logback-classic:1.4.14'
+    implementation 'net.logstash.logback:logstash-logback-encoder:7.4'
+    implementation 'org.slf4j:jul-to-slf4j:2.0.9'
+
+    // OTel (logs now, traces in #114)
+    implementation platform('io.opentelemetry:opentelemetry-bom:1.43.0')
+    implementation platform('io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha:2.9.0-alpha')
+    implementation 'io.opentelemetry:opentelemetry-api'
+    implementation 'io.opentelemetry:opentelemetry-sdk'
+    implementation 'io.opentelemetry:opentelemetry-exporter-otlp'
+    implementation 'io.opentelemetry:opentelemetry-sdk-logs'
+    implementation 'io.opentelemetry.instrumentation:opentelemetry-logback-appender-1.0'
 }
 
 jar {

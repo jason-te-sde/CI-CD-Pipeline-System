@@ -73,6 +73,13 @@ public class DataStoreAgent {
     );
   }
 
+  public void setTraceId(String pipeline, int runNo, String traceId) {
+    runs.updateOne(
+        and(eq("pipeline", pipeline), eq("runNo", runNo)),
+        set("traceId", traceId)
+    );
+  }
+
   public void startStage(String pipeline, int runNo, String stage, OffsetDateTime start) {
     Document doc = new Document()
         .append("pipeline", pipeline)
