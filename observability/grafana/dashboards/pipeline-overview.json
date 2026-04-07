@@ -45,7 +45,7 @@
       "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
       "targets": [
         {
-          "expr": "{service_name=\"cicd-server\"} |= \"Pipeline\" |= \"finished\" | json | line_format \"{{.pipeline}} {{.run_no}} {{.level}} {{.message}}\"",
+          "expr": "{service_name=\"cicd-server\"} |= \"Pipeline\" |= \"finished\" | json | line_format \"{{.pipeline}} {{.run_no}} {{.branch}} {{.commit}} {{.status}} {{.duration_sec}}\"",
           "refId": "A"
         }
       ],
@@ -64,15 +64,19 @@
               "Time": true,
               "pipeline": true,
               "run_no": true,
-              "source": true,
-              "message": true
+              "branch": true,
+              "commit": true,
+              "status": true,
+              "duration_sec": true
             },
             "renameByName": {
               "Time": "Timestamp",
               "pipeline": "Name",
               "run_no": "Run#",
-              "source": "Source",
-              "message": "Status/Details"
+              "branch": "Branch",
+              "commit": "Commit",
+              "status": "Status",
+              "duration_sec": "Duration(s)"
             }
           }
         }

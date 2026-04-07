@@ -93,6 +93,7 @@ public class WorkerManager {
       return id;
     }
 
+    ((RunWorker) runWorker).setGitInfo(branch, commit);
     runWorker.setMessages(monitor.messages);
     runWorker.setStatus(monitor.status);
 
