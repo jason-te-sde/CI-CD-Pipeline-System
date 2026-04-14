@@ -24,23 +24,6 @@ public class RunHandler implements HttpHandler {
   public RunHandler(WorkerManager wm) {
     this.wm = wm;
   }
-  private static String toJsonArray(List<String> messages) {
-    StringBuilder sb = new StringBuilder("[");
-    for (int i = 0; i < messages.size(); i++) {
-      if (i > 0) sb.append(",");
-      sb.append("\"").append(escape(messages.get(i))).append("\"");
-    }
-    sb.append("]");
-    return sb.toString();
-  }
-
-  private static String escape(String s) {
-    return s == null ? "" : s
-        .replace("\\", "\\\\")
-        .replace("\"", "\\\"")
-        .replace("\n", "\\n")
-        .replace("\r", "\\r");
-  }
 
   @Override
   public void handle(HttpExchange exchange) throws IOException {
@@ -51,7 +34,7 @@ public class RunHandler implements HttpHandler {
     } else if ("GET".equalsIgnoreCase(method)) {
       handleGet(exchange);
     } else {
-      writeJson(exchange, 405, "{ \"error\": \"Method Not Allowed\" }");
+      writeText(exchange, 405, "ERROR: Method Not Allowed");
     }
   }
 
@@ -64,10 +47,9 @@ public class RunHandler implements HttpHandler {
     if (branch == null || branch.isEmpty()) branch = "main";
     if (commit == null || commit.isEmpty()) commit = "latest";
 
-    // In k8s mode, repo is not required (jobs run in PVC workspace)
     if (!fteam.engine.KubernetesJobExecutor.isInCluster()) {
       if (repo == null || repo.isEmpty()) {
-        writeJson(exchange, 400, "{ \"error\": \"missing query param: repo\" }");
+        writeText(exchange, 400, "ERROR: missing query param: repo");
         return;
       }
     } else {
@@ -76,7 +58,7 @@ public class RunHandler implements HttpHandler {
 
     String yamlContent = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
     if (yamlContent.isBlank()) {
-      writeJson(exchange, 400, "{ \"error\": \"request body is empty\" }");
+      writeText(exchange, 400, "ERROR: request body is empty");
       return;
     }
 
@@ -96,11 +78,11 @@ public class RunHandler implements HttpHandler {
     if (commit == null || commit.isEmpty()) commit = "latest";
 
     if (file == null || file.isEmpty()) {
-      writeJson(exchange, 400, "{ \"error\": \"missing query param: file\" }");
+      writeText(exchange, 400, "ERROR: missing query param: file");
       return;
     }
     if (repo == null || repo.isEmpty()) {
-      writeJson(exchange, 400, "{ \"error\": \"missing query param: repo\" }");
+      writeText(exchange, 400, "ERROR: missing query param: repo");
       return;
     }
 
@@ -108,36 +90,35 @@ public class RunHandler implements HttpHandler {
   }
 
   private void executeRun(HttpExchange exchange, String content,
-      String repo, String branch, String commit) throws IOException {
-    // Local mode: validate git branch/commit
+                          String repo, String branch, String commit) throws IOException {
+
     if (!fteam.engine.KubernetesJobExecutor.isInCluster()) {
       try {
         String currentBranch = GitUtil.currentBranch(new File(repo));
         String currentCommit = GitUtil.currentCommit(new File(repo));
 
         if (!branch.equals(currentBranch)) {
-          writeJson(exchange, 400,
-              "{ \"error\": \"requested branch " + branch + " but current branch is " + currentBranch
-                  + ". Please checkout " + branch + " first.\" }");
+          writeText(exchange, 400,
+                  "ERROR: requested branch " + branch + " but current branch is " + currentBranch
+                          + ". Please checkout " + branch + " first.");
           return;
         }
 
         if (!"latest".equals(commit) && !commit.equals(currentCommit)) {
-          writeJson(exchange, 400,
-              "{ \"error\": \"requested commit " + commit + " but current HEAD is " + currentCommit
-                  + ". Please checkout the requested commit first.\" }");
+          writeText(exchange, 400,
+                  "ERROR: requested commit " + commit + " but current HEAD is " + currentCommit
+                          + ". Please checkout the requested commit first.");
           return;
         }
       } catch (Exception e) {
-        writeJson(exchange, 500, "{ \"error\": \"git check failed: " + e.getMessage() + "\" }");
+        writeText(exchange, 500, "ERROR: git check failed: " + e.getMessage());
         return;
       }
     }
 
     PipelineConfig cfg = PipelineConfig.fromFile(content);
     if (!cfg.isvalidConfig()) {
-      String resp = "{ \"valid\": false, \"messages\": " + toJsonArray(cfg.getVerificationMsg()) + " }";
-      writeJson(exchange, 200, resp);
+      writeText(exchange, 200, renderMessages(false, cfg.getVerificationMsg()));
       return;
     }
 
@@ -150,24 +131,34 @@ public class RunHandler implements HttpHandler {
           Thread.sleep(5);
         } catch (InterruptedException ie) {
           Thread.currentThread().interrupt();
-          writeJson(exchange, 500, "{ \"error\": \"interrupted while waiting for run worker\" }");
+          writeText(exchange, 500, "ERROR: interrupted while waiting for run worker");
           return;
         }
       }
 
-      String resp = "{ \"valid\": true, \"messages\": " + toJsonArray(wm.getWorkerMessages(id)) + " }";
+      writeText(exchange, 200, renderMessages(true, wm.getWorkerMessages(id)));
       wm.removeWorker(id);
-      writeJson(exchange, 200, resp);
 
     } catch (Exception e) {
       if (id != -1) wm.removeWorker(id);
-      writeJson(exchange, 500, "{ \"error\": \"server error: " + e.getMessage() + "\" }");
+      writeText(exchange, 500, "ERROR: server error: " + e.getMessage());
     }
   }
 
-  private static void writeJson(HttpExchange exchange, int code, String json) throws IOException {
-    byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
-    exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
+  private static String renderMessages(boolean valid, List<String> messages) {
+    StringBuilder sb = new StringBuilder();
+    sb.append("run:\n");
+    sb.append("  valid: ").append(valid).append("\n");
+    sb.append("  messages:\n");
+    for (String msg : messages) {
+      sb.append("    - ").append(msg == null ? "" : msg).append("\n");
+    }
+    return sb.toString();
+  }
+
+  private static void writeText(HttpExchange exchange, int code, String body) throws IOException {
+    byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+    exchange.getResponseHeaders().set("Content-Type", "text/plain; charset=utf-8");
     exchange.sendResponseHeaders(code, bytes.length);
     exchange.getResponseBody().write(bytes);
     exchange.close();
