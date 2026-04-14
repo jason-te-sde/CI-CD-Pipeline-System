@@ -49,7 +49,7 @@ echo ""
 echo -e "${YELLOW}Step 4: Report - inspect the test stage${NC}"
 echo "$ cicd report --pipeline sprint6-allowed-failure-demo --run latest --stage test"
 echo ""
-LATEST_RUN=$(cd "$PROJECT_DIR" && cicd report --pipeline sprint6-allowed-failure-demo 2>/dev/null | grep "run-no" | tail -1 | awk '{print $2}')
+LATEST_RUN=$(cd "$PROJECT_DIR" && cicd report --pipeline sprint6-allowed-failure-demo 2>/dev/null | grep "run-no:" | tail -1 | tr -d ' ' | cut -d: -f2)
 cd "$PROJECT_DIR" && cicd report --pipeline sprint6-allowed-failure-demo --run "$LATEST_RUN" --stage test
 echo ""
 
@@ -68,7 +68,7 @@ echo ""
 echo -e "${YELLOW}Step 6: Report - compare with blocking failure${NC}"
 echo "$ cicd report --pipeline sprint6-blocking-failure-demo --run latest --stage test"
 echo ""
-LATEST_RUN=$(cd "$PROJECT_DIR" && cicd report --pipeline sprint6-blocking-failure-demo 2>/dev/null | grep "run-no" | tail -1 | awk '{print $2}')
+LATEST_RUN=$(cd "$PROJECT_DIR" && cicd report --pipeline sprint6-blocking-failure-demo 2>/dev/null | grep "run-no:" | tail -1 | tr -d ' ' | cut -d: -f2)
 cd "$PROJECT_DIR" && cicd report --pipeline sprint6-blocking-failure-demo --run "$LATEST_RUN" --stage test
 echo ""
 
