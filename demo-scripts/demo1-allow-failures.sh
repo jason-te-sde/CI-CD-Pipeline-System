@@ -46,10 +46,30 @@ echo ""
 read -p "Press Enter to continue..."
 echo ""
 
-echo -e "${YELLOW}Step 4: Run pipeline with failures: false (critical-test blocks the pipeline)${NC}"
+echo -e "${YELLOW}Step 4: Report - inspect the test stage${NC}"
+echo "$ cicd report --pipeline sprint6-allowed-failure-demo --run latest --stage test"
+echo ""
+LATEST_RUN=$(cd "$PROJECT_DIR" && cicd report --pipeline sprint6-allowed-failure-demo 2>/dev/null | grep "run-no" | tail -1 | awk '{print $2}')
+cd "$PROJECT_DIR" && cicd report --pipeline sprint6-allowed-failure-demo --run "$LATEST_RUN" --stage test
+echo ""
+
+read -p "Press Enter to continue..."
+echo ""
+
+echo -e "${YELLOW}Step 5: Run pipeline with failures: false (critical-test blocks the pipeline)${NC}"
 echo "$ cicd run --name block-failure"
 echo ""
 cd "$PROJECT_DIR" && cicd run --name block-failure
+echo ""
+
+read -p "Press Enter to continue..."
+echo ""
+
+echo -e "${YELLOW}Step 6: Report - compare with blocking failure${NC}"
+echo "$ cicd report --pipeline sprint6-blocking-failure-demo --run latest --stage test"
+echo ""
+LATEST_RUN=$(cd "$PROJECT_DIR" && cicd report --pipeline sprint6-blocking-failure-demo 2>/dev/null | grep "run-no" | tail -1 | awk '{print $2}')
+cd "$PROJECT_DIR" && cicd report --pipeline sprint6-blocking-failure-demo --run "$LATEST_RUN" --stage test
 echo ""
 
 echo -e "${GREEN}========================================"

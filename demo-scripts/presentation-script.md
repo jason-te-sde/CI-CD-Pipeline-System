@@ -2,7 +2,9 @@
 
 **Total time: ~20 minutes**
 - Requirements Implemented: 2 min
-- Demo x3: 12 min
+- Demo 1 Allow Failures: 4 min
+- Demo 2 Observability: 4 min
+- Demo 3 Kubernetes & Helm: 4 min
 - High-Level Architecture: 4 min
 - System Components: 2 min
 
@@ -20,7 +22,7 @@ The third is **Kubernetes and Helm**. The stateless components of our system can
 
 ---
 
-## 2. Demo 1 — Allow Failures (3 min)
+## 2. Demo 1 — Allow Failures (4 min)
 
 > **Run:** `./demo-scripts/demo1-allow-failures.sh`
 
@@ -37,8 +39,22 @@ Now let's run the `allow-failure` pipeline. In the test stage, there's a job cal
 
 You can see `coverage-report` did fail, but the system logged a warning instead of stopping. The pipeline continued executing, and the final result is Pipeline Completed Successfully. The failure was absorbed.
 
-**Step 4 — run block-failure:**
-Now compare that with the `block-failure` pipeline. `critical-test` also runs `exit 1`, but it does NOT have `failures: true`. Watch what happens — as soon as `critical-test` fails, the system stops immediately, the entire release stage is skipped, and the pipeline ends with FAILED. That's the difference between an allowed failure and a blocking failure.
+**Step 4 — report allow-failure:**
+Now let's pull up the report for the test stage.
+
+> *(point at `coverage-report: status: failed, failures: true`)*
+
+The report shows `coverage-report` with `status: failed` and `failures: true` — it failed, but it was allowed to. The stage itself is `status: success`. You can also see the `trace-id` at the top, which ties this run to its full trace in the observability stack.
+
+**Step 5 — run block-failure:**
+Now compare that with the `block-failure` pipeline. `critical-test` also runs `exit 1`, but it does NOT have `failures: true`. Watch what happens — as soon as `critical-test` fails, the system stops immediately, the entire release stage is skipped, and the pipeline ends with FAILED.
+
+**Step 6 — report block-failure:**
+The report here tells a different story.
+
+> *(point at `critical-test: status: failed, failures: false` and `stage: status: failed`)*
+
+`critical-test` has `failures: false`, the stage is `status: failed`, and the pipeline overall is `status: failed`. Same job failure, completely different outcome — that's the `failures` field in action.
 
 ---
 
