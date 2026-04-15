@@ -18,6 +18,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 
+/**
+ * Represents a single executable job inside a pipeline stage.
+ */
 public class Job implements Runnable {
 
   private static final Logger logger = LoggerFactory.getLogger(Job.class);
@@ -42,15 +45,30 @@ public class Job implements Runnable {
   private String pipelineName;
   private JobExecutionCallback callback;
 
+  /**
+   * Execution state for a job lifecycle.
+   */
   public enum JobStatus {
+    /** Job has been created but has not started yet. */
     PENDING,
+    /** Job is currently executing. */
     RUNNING,
+    /** Job finished successfully. */
     SUCCESS,
+    /** Job finished with a failure. */
     FAILED
   }
 
   // ========== Callback interface ==========
+  /**
+   * Callback used to stream job output back to the caller.
+   */
   public interface JobExecutionCallback {
+    /**
+     * Publishes one line of job output.
+     *
+     * @param message message to publish
+     */
     void onMessage(String message);
   }
 
@@ -64,6 +82,9 @@ public class Job implements Runnable {
   }
 
   // ========== Runnable implementation ==========
+  /**
+   * Executes the job and records lifecycle, tracing, and metrics information.
+   */
   @Override
   public void run() {
     MDC.put("stage", stage);
@@ -185,40 +206,87 @@ public class Job implements Runnable {
   }
 
   // ========== Synchronization methods ==========
+  /**
+   * Blocks until this job completes.
+   *
+   * @throws InterruptedException if the waiting thread is interrupted
+   */
   public void waitForCompletion() throws InterruptedException {
     completionLatch.await();
   }
 
+  /**
+   * Indicates whether the job has reached a terminal state.
+   *
+   * @return {@code true} when the job has succeeded or failed
+   */
   public boolean isCompleted() {
     return status == JobStatus.SUCCESS || status == JobStatus.FAILED;
   }
 
+  /**
+   * Indicates whether the job completed successfully.
+   *
+   * @return {@code true} when the job status is success
+   */
   public boolean isSuccess() {
     return status == JobStatus.SUCCESS;
   }
 
+  /**
+   * Indicates whether the job failed.
+   *
+   * @return {@code true} when the job status is failed
+   */
   public boolean isFailed() {
     return status == JobStatus.FAILED;
   }
 
   // ========== Setters for execution context ==========
+  /**
+   * Sets the repository directory used for local or containerized execution.
+   *
+   * @param repoDir repository directory
+   */
   public void setRepoDir(File repoDir) {
     this.repoDir = repoDir;
   }
 
+  /**
+   * Sets the PVC name used by Kubernetes-backed execution.
+   *
+   * @param pvcName workspace PVC name
+   */
   public void setPvcName(String pvcName) {
     this.pvcName = pvcName;
   }
 
+  /**
+   * Sets the pipeline name used for metrics and logging.
+   *
+   * @param pipelineName pipeline name
+   */
   public void setPipelineName(String pipelineName) {
     this.pipelineName = pipelineName;
   }
 
+  /**
+   * Sets the callback used to publish job output.
+   *
+   * @param callback callback implementation
+   */
   public void setCallback(JobExecutionCallback callback) {
     this.callback = callback;
   }
 
   // ========== Factory method for YAML parsing ==========
+  /**
+   * Builds a job instance from a parsed YAML mapping.
+   *
+   * @param jobName job name
+   * @param jobMap YAML mapping for the job
+   * @return parsed job instance
+   */
   public static Job fromYaml(String jobName, Map<String, Object> jobMap) {
     String stage = (String) jobMap.get("stage");
     String image = (String) jobMap.get("image");
@@ -294,41 +362,96 @@ public class Job implements Runnable {
   }
 
   // ========== Getters ==========
+  /**
+   * Returns the job name.
+   *
+   * @return job name
+   */
   public String getName() {
     return this.name;
   }
 
+  /**
+   * Returns the stage this job belongs to.
+   *
+   * @return stage name
+   */
   public String getStage() {
     return this.stage;
   }
 
+  /**
+   * Returns the in-stage dependencies required before this job can start.
+   *
+   * @return dependency list
+   */
   public List<String> getNeeds() {
     return this.needs;
   }
 
+  /**
+   * Returns the execution image configured for this job.
+   *
+   * @return container image name
+   */
   public String getImage() {
     return this.image;
   }
 
+  /**
+   * Returns the configured script lines as an array.
+   *
+   * @return script lines
+   */
   public String[] getScript() {
     return scripts.toArray(new String[0]);
   }
 
+  /**
+   * Returns the configured script lines as a list.
+   *
+   * @return script lines
+   */
   public List<String> getScripts() {
     return this.scripts;
   }
 
+  /**
+   * Returns the last recorded error message for this job.
+   *
+   * @return error message or {@code null}
+   */
   public String getErrorMessage() {
     return this.errorMessage;
   }
 
+  /**
+   * Indicates whether this job is allowed to fail without failing the pipeline.
+   *
+   * @return {@code true} when failure is allowed
+   */
   public boolean isFailureAllowed() {
     return failures;
   }
 
+  /**
+   * Returns the current job status.
+   *
+   * @return job status
+   */
   public JobStatus getStatus() {
     return this.status;
   }
+  /**
+   * Returns the job start time.
+   *
+   * @return start time or {@code null}
+   */
   public OffsetDateTime getStartTime() { return startTime; }
+  /**
+   * Returns the job end time.
+   *
+   * @return end time or {@code null}
+   */
   public OffsetDateTime getEndTime() { return endTime; }
 }

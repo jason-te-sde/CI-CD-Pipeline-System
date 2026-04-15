@@ -13,8 +13,17 @@ import com.sun.net.httpserver.HttpHandler;
 import fteam.engine.Job;
 import fteam.engine.PipelineConfig;
 
+/**
+ * HTTP handler for dry-run requests.
+ */
 public class DryrunHandler implements HttpHandler {
 
+  /**
+   * Dispatches dry-run requests based on the HTTP method.
+   *
+   * @param exchange request/response exchange
+   * @throws IOException when request handling fails
+   */
   @Override
   public void handle(HttpExchange exchange) throws IOException {
     String method = exchange.getRequestMethod();
@@ -26,6 +35,12 @@ public class DryrunHandler implements HttpHandler {
     } else {
       writeText(exchange, 405, "ERROR: Method Not Allowed");
     }
+  }
+
+  /**
+   * Creates a dry-run handler.
+   */
+  public DryrunHandler() {
   }
 
   private void handlePost(HttpExchange exchange) throws IOException {

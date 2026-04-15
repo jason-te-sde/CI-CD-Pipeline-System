@@ -14,6 +14,9 @@ import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.error.Mark;
 import org.yaml.snakeyaml.nodes.*;
 
+/**
+ * Parsed and validated representation of a pipeline configuration file.
+ */
 public class PipelineConfig {
   private Set<String> stages;
   private String name;
@@ -217,13 +220,29 @@ public class PipelineConfig {
   }
 
 
+  /**
+   * Indicates whether the parsed configuration is valid.
+   *
+   * @return {@code true} when validation succeeded
+   */
   public boolean isvalidConfig(){
     return isValid;
   }
 
+  /**
+   * Returns validation messages collected while parsing the configuration.
+   *
+   * @return validation or error messages
+   */
   public List<String> getVerificationMsg(){
     return messages;
   }
+  /**
+   * Parses a configuration from either raw YAML text or a filesystem path.
+   *
+   * @param pathOrYaml YAML content or a path to a YAML file
+   * @return parsed configuration
+   */
   public static PipelineConfig fromFile(String pathOrYaml) {
     if (pathOrYaml.contains("\n") ||
         pathOrYaml.contains("pipeline:") ||
@@ -232,6 +251,12 @@ public class PipelineConfig {
     }
     return fromFileContent(new File(pathOrYaml));
   }
+  /**
+   * Parses a configuration from inline YAML text.
+   *
+   * @param yamlText YAML content
+   * @return parsed configuration
+   */
   public static PipelineConfig fromYamlString(String yamlText) {
     return fromText(yamlText, new File("<inline-yaml>"));
   }
@@ -414,6 +439,12 @@ public class PipelineConfig {
     return config;
   }
 
+  /**
+   * Parses a configuration from a file on disk.
+   *
+   * @param file YAML file to parse
+   * @return parsed configuration
+   */
   public static PipelineConfig fromFileContent(File file) {
     final String text;
     try {
@@ -433,25 +464,55 @@ public class PipelineConfig {
   @SuppressWarnings("unchecked")
   private static List<Object> asList(Object o) { return (o instanceof List) ? (List<Object>) o : null; }
 
+  /**
+   * Returns the declared pipeline stages.
+   *
+   * @return stage names
+   */
   public Set<String> getStages() {
     return stages;
   }
 
+  /**
+   * Returns the pipeline name.
+   *
+   * @return pipeline name
+   */
   public String getName() {
     return name;
   }
 
+  /**
+   * Returns the optional pipeline description.
+   *
+   * @return pipeline description or {@code null}
+   */
   public String getDescription() {
     return description;
   }
 
+  /**
+   * Returns all parsed jobs.
+   *
+   * @return parsed job list
+   */
   public List<Job> getJobs() {
     return jobs;
   }
 
+  /**
+   * Returns the computed execution sequence after validation.
+   *
+   * @return execution sequence
+   */
   public List<Job> getExcutionSequence() {
     return excutionSequence;
   }
+  /**
+   * Returns the stages in their declared execution order.
+   *
+   * @return ordered stage list
+   */
   public List<String> getStagesInOrder() { return stagesInOrder; }
 
 }

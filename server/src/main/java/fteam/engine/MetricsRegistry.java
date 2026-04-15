@@ -5,10 +5,18 @@ import io.prometheus.client.Counter;
 import io.prometheus.client.Histogram;
 import io.prometheus.client.hotspot.DefaultExports;
 
+/**
+ * Central registry for Prometheus metrics exposed by the server.
+ */
 public final class MetricsRegistry {
 
   private static final MetricsRegistry INSTANCE = new MetricsRegistry();
 
+  /**
+   * Returns the singleton metrics registry.
+   *
+   * @return shared registry instance
+   */
   public static MetricsRegistry getInstance() {
     return INSTANCE;
   }
@@ -59,19 +67,47 @@ public final class MetricsRegistry {
         .register(registry);
   }
 
+  /**
+   * Returns the underlying Prometheus collector registry.
+   *
+   * @return collector registry
+   */
   public CollectorRegistry getRegistry() {
     return registry;
   }
 
+  /**
+   * Records one pipeline run and its duration.
+   *
+   * @param pipeline pipeline name
+   * @param status final pipeline status
+   * @param durationSeconds total run duration in seconds
+   */
   public void recordPipelineRun(String pipeline, String status, double durationSeconds) {
     pipelineRunsTotal.labels(pipeline, status).inc();
     pipelineDurationSeconds.labels(pipeline).observe(durationSeconds);
   }
 
+  /**
+   * Records one completed stage duration.
+   *
+   * @param pipeline pipeline name
+   * @param stage stage name
+   * @param durationSeconds stage duration in seconds
+   */
   public void recordStageDuration(String pipeline, String stage, double durationSeconds) {
     stageDurationSeconds.labels(pipeline, stage).observe(durationSeconds);
   }
 
+  /**
+   * Records one completed job run and its duration.
+   *
+   * @param pipeline pipeline name
+   * @param stage stage name
+   * @param job job name
+   * @param status final job status
+   * @param durationSeconds job duration in seconds
+   */
   public void recordJobRun(String pipeline, String stage, String job,
       String status, double durationSeconds) {
     jobRunsTotal.labels(pipeline, stage, job, status).inc();

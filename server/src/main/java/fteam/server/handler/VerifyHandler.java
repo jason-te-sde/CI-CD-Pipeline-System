@@ -10,8 +10,17 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * HTTP handler for pipeline verification requests.
+ */
 public class VerifyHandler implements HttpHandler {
 
+  /**
+   * Dispatches verification requests based on the HTTP method.
+   *
+   * @param exchange request/response exchange
+   * @throws IOException when request handling fails
+   */
   @Override
   public void handle(HttpExchange exchange) throws IOException {
     String method = exchange.getRequestMethod();
@@ -84,5 +93,11 @@ public class VerifyHandler implements HttpHandler {
       map.put(key, value);
     }
     return map;
+  }
+
+  /**
+   * Creates a verification handler.
+   */
+  public VerifyHandler() {
   }
 }

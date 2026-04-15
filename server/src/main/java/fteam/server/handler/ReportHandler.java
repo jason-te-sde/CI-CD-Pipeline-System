@@ -10,8 +10,17 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * HTTP handler for query-parameter-based report requests.
+ */
 public class ReportHandler implements HttpHandler {
 
+  /**
+   * Validates report query parameters and writes the matching report response.
+   *
+   * @param exchange request/response exchange
+   * @throws IOException when request handling fails
+   */
   @Override
   public void handle(HttpExchange exchange) throws IOException {
     if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
@@ -70,5 +79,11 @@ public class ReportHandler implements HttpHandler {
       map.put(k, v);
     }
     return map;
+  }
+
+  /**
+   * Creates a report handler.
+   */
+  public ReportHandler() {
   }
 }

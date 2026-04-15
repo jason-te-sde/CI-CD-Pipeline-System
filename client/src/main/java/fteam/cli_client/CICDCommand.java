@@ -6,6 +6,11 @@ import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
+/**
+ * Entry point for the CLI client.
+ *
+ * <p>This command registers the available subcommands and delegates execution to picocli.
+ */
 @Command(
     name = "cicd",
     description = "A cicd cli tool",
@@ -25,11 +30,27 @@ public class CICDCommand implements Callable<Integer> {
   @Option(names = {"-V", "--version"}, versionHelp = true, description = "Show version information")
   boolean versionRequested;
 
+  /**
+   * Creates the root CLI command.
+   */
+  public CICDCommand() {
+  }
+
+  /**
+   * Starts the CLI application.
+   *
+   * @param args command-line arguments provided by the user
+   */
   public static void main(String[] args) {
     int exitcode = new CommandLine(new CICDCommand()).execute(args);
     System.exit(exitcode);
   }
 
+  /**
+   * Prints the top-level usage message when no subcommand is provided.
+   *
+   * @return exit code {@code 0}
+   */
   @Override
   public Integer call() {
     CommandLine.usage(this, System.out);

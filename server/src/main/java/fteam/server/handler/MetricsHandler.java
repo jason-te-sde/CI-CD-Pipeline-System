@@ -9,8 +9,17 @@ import java.io.IOException;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 
+/**
+ * HTTP handler that exposes Prometheus metrics.
+ */
 public class MetricsHandler implements HttpHandler {
 
+  /**
+   * Writes the current metrics registry in Prometheus text format.
+   *
+   * @param exchange request/response exchange
+   * @throws IOException when request handling fails
+   */
   @Override
   public void handle(HttpExchange exchange) throws IOException {
     if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
@@ -29,5 +38,11 @@ public class MetricsHandler implements HttpHandler {
     exchange.sendResponseHeaders(200, body.length);
     exchange.getResponseBody().write(body);
     exchange.close();
+  }
+
+  /**
+   * Creates a metrics handler.
+   */
+  public MetricsHandler() {
   }
 }

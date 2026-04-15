@@ -16,15 +16,29 @@ import com.sun.net.httpserver.HttpHandler;
 import fteam.engine.PipelineConfig;
 import java.util.List;
 
+/**
+ * HTTP handler for pipeline run requests.
+ */
 public class RunHandler implements HttpHandler {
 
   private static final Logger logger = LoggerFactory.getLogger(RunHandler.class);
   private final WorkerManager wm;
 
+  /**
+   * Creates a run handler backed by the shared worker manager.
+   *
+   * @param wm worker manager used to start and poll run workers
+   */
   public RunHandler(WorkerManager wm) {
     this.wm = wm;
   }
 
+  /**
+   * Dispatches run requests based on the HTTP method.
+   *
+   * @param exchange request/response exchange
+   * @throws IOException when request handling fails
+   */
   @Override
   public void handle(HttpExchange exchange) throws IOException {
     String method = exchange.getRequestMethod();
