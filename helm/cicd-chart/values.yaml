@@ -6,8 +6,8 @@ mongo:
     port: 27017
 
 server:
-  image: cicd-server:latest
-  imagePullPolicy: Never
+  image: jasonte/cs7580fteam
+  imagePullPolicy: IfNotPresent
   replicas: 1
   service:
     type: NodePort

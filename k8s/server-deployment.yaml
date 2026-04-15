@@ -49,8 +49,8 @@ spec:
       serviceAccountName: cicd-server
       containers:
         - name: cicd-server
-          image: cicd-server:latest
-          imagePullPolicy: Never
+          image: jasonte/cs7580fteam:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
           env:
