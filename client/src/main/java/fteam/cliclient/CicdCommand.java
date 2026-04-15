@@ -12,7 +12,7 @@ import picocli.CommandLine.Option;
  */
 @Command(
     name = "cicd",
-    description = "A cicd cli tool",
+    description = "Command-line client for validating, previewing, running, and reporting CI/CD pipelines.",
     version = "0.1.0",
     subcommands = {
       VerifySubcommand.class,
@@ -25,13 +25,13 @@ public class CicdCommand implements Callable<Integer> {
   @Option(
       names = {"-h", "--help"},
       usageHelp = true,
-      description = "Show help message")
+      description = "Show command help and exit.")
   boolean helpRequested;
 
   @Option(
       names = {"-V", "--version"},
       versionHelp = true,
-      description = "Show version information")
+      description = "Show version information and exit.")
   boolean versionRequested;
 
   /** Creates the root CLI command. */

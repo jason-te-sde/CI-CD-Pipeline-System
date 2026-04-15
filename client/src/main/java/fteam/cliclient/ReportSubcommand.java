@@ -5,33 +5,36 @@ import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
 /** CLI subcommand that fetches reports for pipelines, runs, stages, or jobs. */
-@Command(name = "report", description = "Get reports of pipeline runs")
+@Command(
+    name = "report",
+    description = "Fetch reports for a pipeline, a specific run, a stage, or an individual job.",
+    mixinStandardHelpOptions = true)
 public class ReportSubcommand implements Callable<Integer> {
 
   @Option(
       names = {"--pipeline"},
-      description = "Specify the name of a pipeline of which reports are requested",
+      description = "Pipeline name to report on.",
       defaultValue = "",
       paramLabel = "PIPELINE_NAME")
   String pipelineName;
 
   @Option(
       names = {"--run"},
-      description = "Specify the id of a specific pipeline run",
+      description = "Run number for a specific pipeline execution.",
       defaultValue = "",
       paramLabel = "RUN_NUMBER")
   String runNo;
 
   @Option(
       names = {"--stage"},
-      description = "Specify a stage of a pipeline run",
+      description = "Stage name within the selected run.",
       defaultValue = "",
       paramLabel = "STAGE_NAME")
   String stage;
 
   @Option(
       names = {"--job"},
-      description = "Specify a job of a stage of a pipeline run",
+      description = "Job name within the selected stage.",
       defaultValue = "",
       paramLabel = "JOB_NAME")
   String jobName;
@@ -48,7 +51,7 @@ public class ReportSubcommand implements Callable<Integer> {
   @Override
   public Integer call() {
     if (pipelineName == null || pipelineName.isBlank()) {
-      System.err.println("Error: --pipeline option cannot be empty. You must provide one.");
+      System.err.println("Error: `--pipeline` is required.");
       return 1;
     }
 
@@ -57,12 +60,12 @@ public class ReportSubcommand implements Callable<Integer> {
     String job = (jobName == null || jobName.isBlank()) ? null : jobName;
 
     if (st != null && run == null) {
-      System.err.println("Error: --stage requires --run");
+      System.err.println("Error: `--stage` requires `--run`.");
       return 1;
     }
 
     if (job != null && st == null) {
-      System.err.println("Error: --job requires --stage");
+      System.err.println("Error: `--job` requires `--stage` (and therefore `--run`).");
       return 1;
     }
 
@@ -70,7 +73,7 @@ public class ReportSubcommand implements Callable<Integer> {
       try {
         Integer.parseInt(run);
       } catch (NumberFormatException e) {
-        System.err.println("Error: --run must be an integer");
+        System.err.println("Error: `--run` must be an integer.");
         return 1;
       }
     }
