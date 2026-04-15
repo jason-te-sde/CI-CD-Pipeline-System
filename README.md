@@ -173,11 +173,7 @@ Services available locally:
 ### Option 2: Kubernetes (Helm)
 
 ```bash
-# Build and load server image into minikube
-eval $(minikube docker-env)
-docker build -t cicd-server:latest .
-
-# Deploy with Helm
+# Deploy with Helm using the published Docker Hub image
 helm install cicd helm/cicd-chart/
 
 # Check pods
@@ -189,6 +185,24 @@ kubectl port-forward svc/cicd-grafana-service 3000:3000 &
 ```
 
 Helm deploys: server, MongoDB, Prometheus, Loki, Tempo, OTEL Collector, Grafana — all in Kubernetes with persistent storage and RBAC configured.
+
+### Published Server Image
+
+The server image is published to Docker Hub as:
+
+```bash
+docker pull jasonte/cs7580fteam:latest
+```
+
+Release builds are published from the GitHub release workflow and tagged with both the release tag and `latest`.
+
+### Local Image Build
+
+If you want to build the server image locally instead of pulling from Docker Hub:
+
+```bash
+docker build -t jasonte/cs7580fteam:local .
+```
 
 ---
 
