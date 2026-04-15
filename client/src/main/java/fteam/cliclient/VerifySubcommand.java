@@ -35,8 +35,8 @@ public class VerifySubcommand implements Callable<Integer> {
     if (filePath.isEmpty()) {
       System.out.println(
           "Warning: No configuration file or folder given, "
-              + "using default value \".pipeline/pipeline.yaml\".");
-      filePath = ".pipeline/pipeline.yaml";
+              + "using default value \".pipelines/default.yaml\".");
+      filePath = ".pipelines/default.yaml";
     }
 
     Path path = Path.of(filePath).toAbsolutePath().normalize();

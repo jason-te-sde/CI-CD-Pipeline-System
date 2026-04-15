@@ -20,18 +20,18 @@ echo -e "========================================${NC}"
 echo ""
 
 echo -e "${YELLOW}Step 1: Verify the pipeline configuration${NC}"
-echo "$ cicd verify .pipeline/allow-failure.yaml"
+echo "$ cicd verify .pipelines/allow-failure.yaml"
 echo ""
-cicd verify "$PROJECT_DIR/.pipeline/allow-failure.yaml"
+cicd verify "$PROJECT_DIR/.pipelines/allow-failure.yaml"
 echo ""
 
 read -p "Press Enter to continue..."
 echo ""
 
 echo -e "${YELLOW}Step 2: Dry run - preview execution order${NC}"
-echo "$ cicd dryrun .pipeline/allow-failure.yaml"
+echo "$ cicd dryrun .pipelines/allow-failure.yaml"
 echo ""
-cicd dryrun "$PROJECT_DIR/.pipeline/allow-failure.yaml"
+cicd dryrun "$PROJECT_DIR/.pipelines/allow-failure.yaml"
 echo ""
 
 read -p "Press Enter to continue..."

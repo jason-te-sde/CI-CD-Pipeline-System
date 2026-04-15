@@ -14,7 +14,7 @@ public class RunSubcommand implements Callable<Integer> {
 
   @Option(
       names = {"--name"},
-      description = "Specify the name of a pipeline file under the .pipeline/ directory.",
+      description = "Specify the name of a pipeline file under the .pipelines/ directory.",
       defaultValue = "",
       paramLabel = "NAME")
   String name;
@@ -67,7 +67,7 @@ public class RunSubcommand implements Callable<Integer> {
 
     Path pipelineFilePath;
     if (!name.isEmpty()) {
-      pipelineFilePath = Path.of(".pipeline", name + ".yaml").toAbsolutePath().normalize();
+      pipelineFilePath = Path.of(".pipelines", name + ".yaml").toAbsolutePath().normalize();
     } else {
       pipelineFilePath = Path.of(file).toAbsolutePath().normalize();
     }
