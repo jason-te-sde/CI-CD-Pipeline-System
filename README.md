@@ -205,10 +205,10 @@ export CICD_SERVER_URL=http://localhost:8080  # if not using default
 
 ```bash
 # Validate a pipeline configuration
-cicd verify .pipeline/pipeline.yaml
+cicd verify .pipelines/default.yaml
 
 # Preview execution order without running
-cicd dryrun .pipeline/pipeline.yaml
+cicd dryrun .pipelines/default.yaml
 
 # Run a pipeline (uses current directory as repo)
 cicd run --name <pipeline-name>
@@ -273,11 +273,11 @@ deploy-prod:
 
 | File | Pipeline Name | Description |
 |---|---|---|
-| `.pipeline/success.yaml` | `demo-pipeline` | Clean 3-stage success |
-| `.pipeline/allow-failure.yaml` | `sprint6-allowed-failure-demo` | Has an allowed-failure job |
-| `.pipeline/block-failure.yaml` | `sprint6-blocking-failure-demo` | Has a blocking failure job |
-| `.pipeline/test-parallel.yaml` | `test-parallel` | Parallel job execution |
-| `.pipeline/normal.yaml` | `default` | Minimal single-job pipeline |
+| `.pipelines/success.yaml` | `demo-pipeline` | Clean 3-stage success |
+| `.pipelines/allow-failure.yaml` | `sprint6-allowed-failure-demo` | Has an allowed-failure job |
+| `.pipelines/block-failure.yaml` | `sprint6-blocking-failure-demo` | Has a blocking failure job |
+| `.pipelines/test-parallel.yaml` | `test-parallel` | Parallel job execution |
+| `.pipelines/normal.yaml` | `default` | Minimal single-job pipeline |
 
 ---
 

@@ -5,7 +5,7 @@ sequenceDiagram
     participant Server as VerifyHandler
     participant Engine as PipelineConfig
 
-    User->>CLI: cicd verify .pipeline/success.yaml
+    User->>CLI: cicd verify .pipelines/success.yaml
     CLI->>CLI: Files.readString(path)
     CLI->>RA: postVerifyWorker(yamlContent)
     RA->>Server: POST /api/pipelines/verify<br/>Content-Type: text/plain<br/>Body: yaml content

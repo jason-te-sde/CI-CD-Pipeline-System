@@ -17,7 +17,7 @@ kubectl port-forward svc/cicd-grafana-service 3000:3000 &
 export CICD_SERVER_URL=http://localhost:8080
 
 # Run a pipeline to generate metrics, logs, and traces
-./cicd run --file .pipeline/allow-failure.yaml
+./cicd run --file .pipelines/allow-failure.yaml
 ```
 
 13 jobs across 4 stages. 12 succeed, 1 allowed failure (`coverage-report`). Wait ~15s for telemetry ingestion.
