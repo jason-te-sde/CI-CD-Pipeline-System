@@ -109,7 +109,7 @@ java {
 
 application {
     // Define the main class for the application.
-    mainClass = 'fteam.cli_client.CICDCommand'
+    mainClass = 'fteam.cliclient.CicdCommand'
 }
 
 tasks.named('test') {

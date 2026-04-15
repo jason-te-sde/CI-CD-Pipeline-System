@@ -1,17 +1,15 @@
 package fteam.server.handler;
 
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpHandler;
+import fteam.engine.Job;
+import fteam.engine.PipelineConfig;
 import java.io.IOException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpHandler;
-
-import fteam.engine.Job;
-import fteam.engine.PipelineConfig;
 
 /**
  * HTTP handler for dry-run requests.
@@ -44,7 +42,8 @@ public class DryrunHandler implements HttpHandler {
   }
 
   private void handlePost(HttpExchange exchange) throws IOException {
-    String yamlContent = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+    String yamlContent =
+        new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
 
     if (yamlContent.isBlank()) {
       writeText(exchange, 400, "ERROR: request body is empty");
@@ -110,8 +109,8 @@ public class DryrunHandler implements HttpHandler {
       String[] kv = pair.split("=", 2);
       String key = URLDecoder.decode(kv[0], StandardCharsets.UTF_8);
       String value = kv.length > 1
-              ? URLDecoder.decode(kv[1], StandardCharsets.UTF_8)
-              : "";
+          ? URLDecoder.decode(kv[1], StandardCharsets.UTF_8)
+          : "";
       params.put(key, value);
     }
     return params;

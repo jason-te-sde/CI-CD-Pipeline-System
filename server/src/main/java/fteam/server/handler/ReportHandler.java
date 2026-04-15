@@ -3,7 +3,6 @@ package fteam.server.handler;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import fteam.engine.ReportService;
-
 import java.io.IOException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -69,11 +68,15 @@ public class ReportHandler implements HttpHandler {
 
   private static Map<String, String> parseQuery(String raw) {
     Map<String, String> map = new HashMap<>();
-    if (raw == null || raw.isBlank()) return map;
+    if (raw == null || raw.isBlank()) {
+      return map;
+    }
 
     for (String part : raw.split("&")) {
       int idx = part.indexOf('=');
-      if (idx < 0) continue;
+      if (idx < 0) {
+        continue;
+      }
       String k = URLDecoder.decode(part.substring(0, idx), StandardCharsets.UTF_8);
       String v = URLDecoder.decode(part.substring(idx + 1), StandardCharsets.UTF_8);
       map.put(k, v);

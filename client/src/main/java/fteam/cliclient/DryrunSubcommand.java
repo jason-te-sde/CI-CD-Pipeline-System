@@ -1,33 +1,25 @@
-package fteam.cli_client;
+package fteam.cliclient;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.Callable;
-
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Parameters;
 
-/**
- * CLI subcommand that validates a pipeline file and prints the planned execution order.
- */
+/** CLI subcommand that validates a pipeline file and prints the planned execution order. */
 @Command(
     name = "dryrun",
-    description = "Validate a pipeline file and output its job execution order if valid"
-)
+    description = "Validate a pipeline file and output its job execution order if valid")
 public class DryrunSubcommand implements Callable<Integer> {
 
   @Parameters(
       index = "0",
       description = "Path to the pipeline configuration file to dryrun.",
-      defaultValue = ""
-  )
+      defaultValue = "")
   String filePath;
 
-  /**
-   * Creates the dry-run CLI subcommand.
-   */
-  public DryrunSubcommand() {
-  }
+  /** Creates the dry-run CLI subcommand. */
+  public DryrunSubcommand() {}
 
   /**
    * Executes the dry-run request for the provided pipeline file.
@@ -37,7 +29,9 @@ public class DryrunSubcommand implements Callable<Integer> {
   @Override
   public Integer call() {
     if (filePath.isEmpty()) {
-      System.err.println("Error: Must provide a pipeline file to dryrun. Use cicd dryrun --help to see examples.");
+      System.err.println(
+          "Error: Must provide a pipeline file to dryrun. "
+              + "Use cicd dryrun --help to see examples.");
       return 1;
     }
 

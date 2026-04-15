@@ -56,7 +56,9 @@ public class DryrunWorker extends Worker {
     for (Map.Entry<String, List<Job>> e : byStage.entrySet()) {
       String stage = e.getKey();
       List<Job> jobs = e.getValue();
-      if (jobs.isEmpty()) continue;
+      if (jobs.isEmpty()) {
+        continue;
+      }
 
       addMessage("");
       addMessage("Stage: " + stage);

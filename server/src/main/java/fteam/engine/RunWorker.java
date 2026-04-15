@@ -5,7 +5,6 @@ import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.api.trace.Tracer;
-import io.opentelemetry.context.Context;
 import io.opentelemetry.context.Scope;
 import java.io.File;
 import java.time.Duration;
@@ -16,9 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 
-/**
- * Worker that validates a pipeline configuration and executes it against a repository.
- */
+/** Worker that validates a pipeline configuration and executes it against a repository. */
 public class RunWorker extends Worker {
 
   private static final Logger logger = LoggerFactory.getLogger(RunWorker.class);
@@ -55,9 +52,7 @@ public class RunWorker extends Worker {
     this.gitCommit = (commit == null) ? "" : commit;
   }
 
-  /**
-   * Executes the configured pipeline and records the resulting run, stage, and job state.
-   */
+  /** Executes the configured pipeline and records the resulting run, stage, and job state. */
   @Override
   public void run() {
     PipelineConfig cfg = PipelineConfig.fromFile(configurationString);
@@ -88,10 +83,12 @@ public class RunWorker extends Worker {
     MDC.put("source", "system");
 
     Tracer tracer = GlobalOpenTelemetry.getTracer("cicd-server");
-    Span pipelineSpan = tracer.spanBuilder("pipeline:" + pipeline)
-        .setAttribute(AttributeKey.stringKey("pipeline"), pipeline)
-        .setAttribute(AttributeKey.longKey("run_no"), (long) runNoNum)
-        .startSpan();
+    Span pipelineSpan =
+        tracer
+            .spanBuilder("pipeline:" + pipeline)
+            .setAttribute(AttributeKey.stringKey("pipeline"), pipeline)
+            .setAttribute(AttributeKey.longKey("run_no"), (long) runNoNum)
+            .startSpan();
     Scope pipelineScope = pipelineSpan.makeCurrent();
 
     String traceId = pipelineSpan.getSpanContext().getTraceId();
@@ -132,9 +129,10 @@ public class RunWorker extends Worker {
       }
     }
 
-    JobScheduler scheduler = (pvcName != null)
-        ? new JobScheduler(repoDir, pvcName, callback)
-        : new JobScheduler(repoDir, callback);
+    JobScheduler scheduler =
+        (pvcName != null)
+            ? new JobScheduler(repoDir, pvcName, callback)
+            : new JobScheduler(repoDir, callback);
 
     int totalJobs = cfg.getExcutionSequence().size();
     int successCount = 0;
@@ -149,9 +147,10 @@ public class RunWorker extends Worker {
       addMessage("");
 
       for (String stageName : stages) {
-        List<Job> stageJobs = cfg.getJobs().stream()
-            .filter(j -> j.getStage().equals(stageName))
-            .collect(Collectors.toList());
+        List<Job> stageJobs =
+            cfg.getJobs().stream()
+                .filter(j -> j.getStage().equals(stageName))
+                .collect(Collectors.toList());
 
         if (stageJobs.isEmpty()) {
           addMessage("Skipping empty stage: " + stageName);
@@ -178,7 +177,7 @@ public class RunWorker extends Worker {
           boolean hasBlockingFailure = false;
 
           for (Job job : stageJobs) {
-            String jobStatus = job.isSuccess() ? "success" : (job.isFailed() ? "failed" : "failed");
+            String jobStatus = job.isSuccess() ? "success" : "failed";
 
             if (job.isSuccess()) {
               successCount++;
@@ -199,6 +198,7 @@ public class RunWorker extends Worker {
               jobStart = job.getStartTime();
               jobEnd = job.getEndTime();
             } catch (Throwable ignore) {
+              logger.debug("Failed to read job timestamps for {}", job.getName(), ignore);
             }
 
             ds.upsertJob(
@@ -210,19 +210,13 @@ public class RunWorker extends Worker {
                 jobEnd,
                 jobStatus,
                 job.getErrorMessage(),
-                job.isFailureAllowed()
-            );
+                job.isFailureAllowed());
           }
 
           stageSuccess = !hasBlockingFailure;
 
           ds.finishStage(
-              pipeline,
-              runNoNum,
-              stageName,
-              stageEnd,
-              stageSuccess ? "success" : "failed"
-          );
+              pipeline, runNoNum, stageName, stageEnd, stageSuccess ? "success" : "failed");
 
           double stageDurationSec = Duration.between(stageStart, stageEnd).toMillis() / 1000.0;
           MetricsRegistry.getInstance().recordStageDuration(pipeline, stageName, stageDurationSec);
@@ -265,14 +259,13 @@ public class RunWorker extends Worker {
     } finally {
       scheduler.shutdown();
 
-      int skippedCount = totalJobs - successCount - failedCount;
-
       addMessage("");
       addMessage("Execution Summary:");
       addMessage("  Total jobs:            " + totalJobs);
       addMessage("  Succeeded:             " + successCount);
       addMessage("  Failed:                " + failedCount);
       addMessage("  Allowed failures:      " + allowedFailureCount);
+      int skippedCount = totalJobs - successCount - failedCount;
       addMessage("  Skipped:               " + skippedCount);
 
       OffsetDateTime pipelineEnd = OffsetDateTime.now();

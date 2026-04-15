@@ -8,19 +8,17 @@ import io.opentelemetry.context.Scope;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.InputStreamReader;
+import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
-import java.time.Duration;
-import java.time.OffsetDateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 
-/**
- * Represents a single executable job inside a pipeline stage.
- */
+/** Represents a single executable job inside a pipeline stage. */
 public class Job implements Runnable {
 
   private static final Logger logger = LoggerFactory.getLogger(Job.class);
@@ -45,9 +43,7 @@ public class Job implements Runnable {
   private String pipelineName;
   private JobExecutionCallback callback;
 
-  /**
-   * Execution state for a job lifecycle.
-   */
+  /** Execution state for a job lifecycle. */
   public enum JobStatus {
     /** Job has been created but has not started yet. */
     PENDING,
@@ -60,9 +56,7 @@ public class Job implements Runnable {
   }
 
   // ========== Callback interface ==========
-  /**
-   * Callback used to stream job output back to the caller.
-   */
+  /** Callback used to stream job output back to the caller. */
   public interface JobExecutionCallback {
     /**
      * Publishes one line of job output.
@@ -82,9 +76,7 @@ public class Job implements Runnable {
   }
 
   // ========== Runnable implementation ==========
-  /**
-   * Executes the job and records lifecycle, tracing, and metrics information.
-   */
+  /** Executes the job and records lifecycle, tracing, and metrics information. */
   @Override
   public void run() {
     MDC.put("stage", stage);
@@ -115,7 +107,8 @@ public class Job implements Runnable {
         double durationSec = Duration.between(startTime, endTime).toMillis() / 1000.0;
         MDC.put("duration_sec", String.format("%.3f", durationSec));
         MDC.put("status", jobStatus);
-        MetricsRegistry.getInstance().recordJobRun(pipelineName, stage, name, jobStatus, durationSec);
+        MetricsRegistry.getInstance()
+            .recordJobRun(pipelineName, stage, name, jobStatus, durationSec);
       }
       if (status == JobStatus.SUCCESS) {
         logger.info("Completed job: {}", name);
@@ -130,9 +123,7 @@ public class Job implements Runnable {
     }
   }
 
-  /**
-   * Execute the job - runs all scripts
-   */
+  /** Executes the configured script list for this job. */
   private void executeJob() throws Exception {
     if (scripts == null || scripts.isEmpty()) {
       log("WARNING: job has empty script, treat as success.");
@@ -166,9 +157,7 @@ public class Job implements Runnable {
     }
   }
 
-  /**
-   * Run a single command using ProcessBuilder
-   */
+  /** Runs a single command with {@link ProcessBuilder}. */
   private int runCommand(String cmd) {
     try {
       ProcessBuilder pb = new ProcessBuilder("bash", "-c", cmd);
@@ -179,8 +168,7 @@ public class Job implements Runnable {
 
       Process p = pb.start();
 
-      try (BufferedReader br =
-          new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+      try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
         String line;
         while ((line = br.readLine()) != null) {
           log(line);
@@ -195,9 +183,7 @@ public class Job implements Runnable {
     }
   }
 
-  /**
-   * Log message via callback and SLF4J
-   */
+  /** Logs a message via the callback and SLF4J. */
   private void log(String message) {
     if (callback != null) {
       callback.onMessage(message);
@@ -288,9 +274,6 @@ public class Job implements Runnable {
    * @return parsed job instance
    */
   public static Job fromYaml(String jobName, Map<String, Object> jobMap) {
-    String stage = (String) jobMap.get("stage");
-    String image = (String) jobMap.get("image");
-
     // script: String or List<String>
     Object scriptObj = jobMap.get("script");
     List<String> script = new ArrayList<>();
@@ -324,10 +307,9 @@ public class Job implements Runnable {
       failures = b;
     }
 
-    return new Job.Builder(jobName, stage, image, script)
-        .needs(needs)
-        .failures(failures)
-        .build();
+    String stage = (String) jobMap.get("stage");
+    String image = (String) jobMap.get("image");
+    return new Job.Builder(jobName, stage, image, script).needs(needs).failures(failures).build();
   }
 
   // ========== Builder ==========
@@ -442,16 +424,22 @@ public class Job implements Runnable {
   public JobStatus getStatus() {
     return this.status;
   }
+
   /**
    * Returns the job start time.
    *
    * @return start time or {@code null}
    */
-  public OffsetDateTime getStartTime() { return startTime; }
+  public OffsetDateTime getStartTime() {
+    return startTime;
+  }
+
   /**
    * Returns the job end time.
    *
    * @return end time or {@code null}
    */
-  public OffsetDateTime getEndTime() { return endTime; }
+  public OffsetDateTime getEndTime() {
+    return endTime;
+  }
 }

@@ -1,4 +1,4 @@
-package fteam.cli_client;
+package fteam.cliclient;
 
 import java.io.IOException;
 import java.net.URI;
@@ -10,9 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Small HTTP client wrapper used by the CLI to communicate with the server.
- */
+/** Small HTTP client wrapper used by the CLI to communicate with the server. */
 public class RequestAgent {
 
   /** Shared message buffer populated with the latest server response. */
@@ -22,11 +20,8 @@ public class RequestAgent {
       System.getenv().getOrDefault("CICD_SERVER_URL", "http://localhost:8080");
   private static final HttpClient CLIENT = HttpClient.newHttpClient();
 
-  /**
-   * Creates a request agent wrapper for static CLI HTTP helpers.
-   */
-  public RequestAgent() {
-  }
+  /** Creates a request agent wrapper for static CLI HTTP helpers. */
+  public RequestAgent() {}
 
   /**
    * Sends a GET-based verify request using a file path.
@@ -77,11 +72,16 @@ public class RequestAgent {
    * @param commit commit hash or alias
    */
   public static void requestRunWorker(String filePath, String repo, String branch, String commit) {
-    String url = BASE_URL
-        + "/api/pipelines/run?file=" + enc(filePath)
-        + "&repo=" + enc(repo)
-        + "&branch=" + enc(branch)
-        + "&commit=" + enc(commit);
+    String url =
+        BASE_URL
+            + "/api/pipelines/run?file="
+            + enc(filePath)
+            + "&repo="
+            + enc(repo)
+            + "&branch="
+            + enc(branch)
+            + "&commit="
+            + enc(commit);
     request(url);
   }
 
@@ -94,10 +94,14 @@ public class RequestAgent {
    * @param commit commit hash or alias
    */
   public static void postRunWorker(String yamlContent, String repo, String branch, String commit) {
-    String url = BASE_URL
-        + "/api/pipelines/run?repo=" + enc(repo)
-        + "&branch=" + enc(branch)
-        + "&commit=" + enc(commit);
+    String url =
+        BASE_URL
+            + "/api/pipelines/run?repo="
+            + enc(repo)
+            + "&branch="
+            + enc(branch)
+            + "&commit="
+            + enc(commit);
     post(url, yamlContent);
   }
 
@@ -112,7 +116,8 @@ public class RequestAgent {
   public static void requestReportWorker(
       String pipelineName, String runNo, String stageName, String jobName) {
 
-    StringBuilder url = new StringBuilder(BASE_URL + "/api/pipelines/report?pipeline=" + enc(pipelineName));
+    StringBuilder url =
+        new StringBuilder(BASE_URL + "/api/pipelines/report?pipeline=" + enc(pipelineName));
 
     if (runNo != null && !runNo.isBlank()) {
       url.append("&run=").append(enc(runNo));
@@ -138,8 +143,8 @@ public class RequestAgent {
   public static void getReportByPath(
       String pipelineName, String runNo, String stageName, String jobName) {
 
-    StringBuilder url = new StringBuilder(
-        BASE_URL + "/api/pipelines/" + enc(pipelineName) + "/runs");
+    StringBuilder url =
+        new StringBuilder(BASE_URL + "/api/pipelines/" + enc(pipelineName) + "/runs");
 
     if (runNo != null && !runNo.isBlank()) {
       url.append("/").append(enc(runNo));
@@ -157,10 +162,7 @@ public class RequestAgent {
   private static void request(String url) {
     MESSAGES.clear();
 
-    HttpRequest request = HttpRequest.newBuilder()
-        .uri(URI.create(url))
-        .GET()
-        .build();
+    HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).GET().build();
 
     try {
       HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
@@ -176,11 +178,12 @@ public class RequestAgent {
   private static void post(String url, String body) {
     MESSAGES.clear();
 
-    HttpRequest request = HttpRequest.newBuilder()
-        .uri(URI.create(url))
-        .header("Content-Type", "text/plain; charset=utf-8")
-        .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
-        .build();
+    HttpRequest request =
+        HttpRequest.newBuilder()
+            .uri(URI.create(url))
+            .header("Content-Type", "text/plain; charset=utf-8")
+            .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
+            .build();
 
     try {
       HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
