@@ -10,12 +10,15 @@ import picocli.CommandLine.Command;
 import picocli.CommandLine.Parameters;
 
 /** CLI subcommand that validates one pipeline file or every YAML file inside a directory. */
-@Command(name = "verify", description = "Verify if a given cicd configuration file is valid")
+@Command(
+    name = "verify",
+    description = "Validate one pipeline file or every YAML pipeline file in a directory.",
+    mixinStandardHelpOptions = true)
 public class VerifySubcommand implements Callable<Integer> {
 
   @Parameters(
       index = "0",
-      description = "Relative path to configuration file or directory",
+      description = "Path to a pipeline configuration file or a directory containing YAML files.",
       defaultValue = "",
       paramLabel = "FILE")
   String filePath;
@@ -34,7 +37,7 @@ public class VerifySubcommand implements Callable<Integer> {
 
     if (filePath.isEmpty()) {
       System.out.println(
-          "Warning: No configuration file or folder given, "
+          "Warning: No configuration file or directory was provided, "
               + "using default value \".pipelines/default.yaml\".");
       filePath = ".pipelines/default.yaml";
     }

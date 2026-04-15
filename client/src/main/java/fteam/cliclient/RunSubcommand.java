@@ -9,38 +9,39 @@ import picocli.CommandLine.Option;
 /** CLI subcommand that starts a pipeline run against a repository snapshot. */
 @Command(
     name = "run",
-    description = "run a pipeline file on a specified version of files in a git repo")
+    description = "Run a pipeline file against a selected repository snapshot.",
+    mixinStandardHelpOptions = true)
 public class RunSubcommand implements Callable<Integer> {
 
   @Option(
       names = {"--name"},
-      description = "Specify the name of a pipeline file under the .pipelines/ directory.",
+      description = "Name of a pipeline file under the .pipelines/ directory, without the .yaml suffix.",
       defaultValue = "",
       paramLabel = "NAME")
   String name;
 
   @Option(
       names = {"--file"},
-      description = "Specify the path to a pipeline file.",
+      description = "Path to a pipeline configuration file.",
       defaultValue = "",
       paramLabel = "FILE")
   String file;
 
   @Option(
       names = {"--commit"},
-      description = "Specify the commit hash. Defaults to latest.",
+      description = "Commit hash to run against. Defaults to latest.",
       defaultValue = "latest")
   String commit;
 
   @Option(
       names = {"--branch"},
-      description = "Specify the branch of git repo. Defaults to main.",
+      description = "Repository branch to run against. Defaults to main.",
       defaultValue = "main")
   String branch;
 
   @Option(
       names = {"--repo"},
-      description = "Specify the repository path. Defaults to current working directory.",
+      description = "Repository path to run against. Defaults to the current working directory.",
       defaultValue = "",
       paramLabel = "REPO")
   String repo;
@@ -56,12 +57,13 @@ public class RunSubcommand implements Callable<Integer> {
   @Override
   public Integer call() {
     if (name.isEmpty() && file.isEmpty()) {
-      System.err.println("Error: A pipeline file must be provided.");
+      System.err.println(
+          "Error: A pipeline file is required. Provide either `--name` or `--file`.");
       return 1;
     }
 
     if (!name.isEmpty() && !file.isEmpty()) {
-      System.err.println("Error: Please provide either --name or --file, not both.");
+      System.err.println("Error: Please provide either `--name` or `--file`, but not both.");
       return 1;
     }
 
@@ -73,7 +75,8 @@ public class RunSubcommand implements Callable<Integer> {
     }
 
     if (!Files.exists(pipelineFilePath)) {
-      System.err.println("Error: " + pipelineFilePath + " does not exist or cannot be read.");
+      System.err.println(
+          "Error: Pipeline file \"" + pipelineFilePath + "\" does not exist or cannot be read.");
       return 1;
     }
 
@@ -81,7 +84,11 @@ public class RunSubcommand implements Callable<Integer> {
     try {
       yamlContent = Files.readString(pipelineFilePath);
     } catch (Exception e) {
-      System.err.println("Error: Cannot read file " + pipelineFilePath + ": " + e.getMessage());
+      System.err.println(
+          "Error: Cannot read pipeline file \""
+              + pipelineFilePath
+              + "\": "
+              + e.getMessage());
       return 1;
     }
 

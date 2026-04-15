@@ -9,12 +9,13 @@ import picocli.CommandLine.Parameters;
 /** CLI subcommand that validates a pipeline file and prints the planned execution order. */
 @Command(
     name = "dryrun",
-    description = "Validate a pipeline file and output its job execution order if valid")
+    description = "Validate a pipeline file and print the planned job execution order.",
+    mixinStandardHelpOptions = true)
 public class DryrunSubcommand implements Callable<Integer> {
 
   @Parameters(
       index = "0",
-      description = "Path to the pipeline configuration file to dryrun.",
+      description = "Path to the pipeline configuration file to preview.",
       defaultValue = "")
   String filePath;
 
@@ -30,20 +31,20 @@ public class DryrunSubcommand implements Callable<Integer> {
   public Integer call() {
     if (filePath.isEmpty()) {
       System.err.println(
-          "Error: Must provide a pipeline file to dryrun. "
-              + "Use cicd dryrun --help to see examples.");
+          "Error: A pipeline configuration file is required. "
+              + "Use `cicd dryrun --help` to see usage details.");
       return 1;
     }
 
     Path path = Path.of(filePath).toAbsolutePath().normalize();
 
     if (!Files.exists(path)) {
-      System.err.println("Error: " + path + " does not exist.");
+      System.err.println("Error: The file \"" + path + "\" does not exist.");
       return 1;
     }
 
     if (Files.isDirectory(path)) {
-      System.err.println("Error: " + path + " is a directory.");
+      System.err.println("Error: \"" + path + "\" is a directory. Please provide a file path.");
       return 1;
     }
 
@@ -51,14 +52,14 @@ public class DryrunSubcommand implements Callable<Integer> {
     try {
       yamlContent = Files.readString(path);
     } catch (Exception e) {
-      System.err.println("Error: Cannot read file " + path + ": " + e.getMessage());
+      System.err.println("Error: Cannot read file \"" + path + "\": " + e.getMessage());
       return 1;
     }
 
     RequestAgent.MESSAGES.clear();
     RequestAgent.postDryrunWorker(yamlContent);
 
-    System.out.println("Dryrun results of " + path + " are as follows:");
+    System.out.println("Dry-run results for " + path + " are as follows:");
     for (String s : RequestAgent.MESSAGES) {
       System.out.println(s);
     }
