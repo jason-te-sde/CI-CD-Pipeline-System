@@ -77,13 +77,19 @@ public class ReportWorker extends Worker {
         return;
       }
 
-      String reportText = ReportService.renderReport(pipelineName, emptyToNull(runNo), emptyToNull(stageName), emptyToNull(jobName));
+      String reportText =
+          ReportService.renderReport(
+              pipelineName, emptyToNull(runNo), emptyToNull(stageName), emptyToNull(jobName));
       messages.add(reportText);
 
     } catch (Exception e) {
-      if (messages != null) messages.add("Server error: " + e.getMessage());
+      if (messages != null) {
+        messages.add("Server error: " + e.getMessage());
+      }
     } finally {
-      if (status != null) status.set(true);
+      if (status != null) {
+        status.set(true);
+      }
     }
   }
 

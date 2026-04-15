@@ -8,26 +8,20 @@ import com.github.dockerjava.api.model.HostConfig;
 import com.github.dockerjava.api.model.Volume;
 import com.github.dockerjava.core.DockerClientBuilder;
 import com.github.dockerjava.core.command.ExecStartResultCallback;
-
+import java.io.File;
+import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 
-import java.io.File;
-import java.util.List;
-import java.util.Map;
-
-/**
- * Runs pipeline jobs inside Docker containers.
- */
+/** Runs pipeline jobs inside Docker containers. */
 public class DockerJobExecutor {
 
   private static final Logger logger = LoggerFactory.getLogger(DockerJobExecutor.class);
   private final DockerClient docker;
 
-  /**
-   * Creates a Docker client bound to the local engine.
-   */
+  /** Creates a Docker client bound to the local engine. */
   public DockerJobExecutor() {
     this.docker = DockerClientBuilder.getInstance().build();
   }
@@ -63,15 +57,16 @@ public class DockerJobExecutor {
     String hostRepo = repoDir.getAbsolutePath();
     Volume workDir = new Volume("/workspace");
 
-    HostConfig hostConfig = HostConfig.newHostConfig()
-        .withBinds(new Bind(hostRepo, workDir));
+    HostConfig hostConfig = HostConfig.newHostConfig().withBinds(new Bind(hostRepo, workDir));
 
     // 4. create a long-running container
-    CreateContainerResponse container = docker.createContainerCmd(image)
-        .withHostConfig(hostConfig)
-        .withWorkingDir("/workspace")
-        .withCmd("sh", "-c", "while true; do sleep 1; done")
-        .exec();
+    CreateContainerResponse container =
+        docker
+            .createContainerCmd(image)
+            .withHostConfig(hostConfig)
+            .withWorkingDir("/workspace")
+            .withCmd("sh", "-c", "while true; do sleep 1; done")
+            .exec();
 
     String containerId = container.getId();
 
@@ -80,31 +75,35 @@ public class DockerJobExecutor {
       docker.startContainerCmd(containerId).exec();
 
       // 6. exec actual script
-      var execCreate = docker.execCreateCmd(containerId)
-          .withAttachStdout(true)
-          .withAttachStderr(true)
-          .withCmd("sh", "-c", joined)
-          .exec();
+      var execCreate =
+          docker
+              .execCreateCmd(containerId)
+              .withAttachStdout(true)
+              .withAttachStderr(true)
+              .withCmd("sh", "-c", joined)
+              .exec();
 
       // 7. stream container logs via SLF4J with source=container
       Map<String, String> parentMdc = MDC.getCopyOfContextMap();
-      docker.execStartCmd(execCreate.getId())
-          .exec(new ExecStartResultCallback() {
-            @Override
-            public void onNext(Frame frame) {
-              if (frame != null && frame.getPayload() != null) {
-                String line = new String(frame.getPayload()).stripTrailing();
-                if (!line.isEmpty()) {
-                  if (parentMdc != null) {
-                    MDC.setContextMap(parentMdc);
+      docker
+          .execStartCmd(execCreate.getId())
+          .exec(
+              new ExecStartResultCallback() {
+                @Override
+                public void onNext(Frame frame) {
+                  if (frame != null && frame.getPayload() != null) {
+                    String line = new String(frame.getPayload()).stripTrailing();
+                    if (!line.isEmpty()) {
+                      if (parentMdc != null) {
+                        MDC.setContextMap(parentMdc);
+                      }
+                      MDC.put("source", "container");
+                      logger.info("{}", line);
+                      MDC.put("source", "system");
+                    }
                   }
-                  MDC.put("source", "container");
-                  logger.info("{}", line);
-                  MDC.put("source", "system");
                 }
-              }
-            }
-          })
+              })
           .awaitCompletion();
 
       // 8. inspect exit code
@@ -114,8 +113,9 @@ public class DockerJobExecutor {
     } finally {
       // 9. cleanup
       try {
-        //docker.removeContainerCmd(containerId).withForce(true).exec();
+        // docker.removeContainerCmd(containerId).withForce(true).exec();
       } catch (Exception ignore) {
+        logger.debug("Container cleanup was skipped for {}", containerId, ignore);
       }
     }
   }

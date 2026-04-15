@@ -1,64 +1,52 @@
-package fteam.cli_client;
+package fteam.cliclient;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.Callable;
-
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
-/**
- * CLI subcommand that starts a pipeline run against a repository snapshot.
- */
+/** CLI subcommand that starts a pipeline run against a repository snapshot. */
 @Command(
     name = "run",
-    description = "run a pipeline file on a specified version of files in a git repo"
-)
+    description = "run a pipeline file on a specified version of files in a git repo")
 public class RunSubcommand implements Callable<Integer> {
 
   @Option(
       names = {"--name"},
       description = "Specify the name of a pipeline file under the .pipeline/ directory.",
       defaultValue = "",
-      paramLabel = "NAME"
-  )
+      paramLabel = "NAME")
   String name;
 
   @Option(
       names = {"--file"},
       description = "Specify the path to a pipeline file.",
       defaultValue = "",
-      paramLabel = "FILE"
-  )
+      paramLabel = "FILE")
   String file;
 
   @Option(
       names = {"--commit"},
       description = "Specify the commit hash. Defaults to latest.",
-      defaultValue = "latest"
-  )
+      defaultValue = "latest")
   String commit;
 
   @Option(
       names = {"--branch"},
       description = "Specify the branch of git repo. Defaults to main.",
-      defaultValue = "main"
-  )
+      defaultValue = "main")
   String branch;
 
   @Option(
       names = {"--repo"},
       description = "Specify the repository path. Defaults to current working directory.",
       defaultValue = "",
-      paramLabel = "REPO"
-  )
+      paramLabel = "REPO")
   String repo;
 
-  /**
-   * Creates the run CLI subcommand.
-   */
-  public RunSubcommand() {
-  }
+  /** Creates the run CLI subcommand. */
+  public RunSubcommand() {}
 
   /**
    * Resolves the requested pipeline definition and sends a run request to the server.

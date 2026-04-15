@@ -1,6 +1,8 @@
 package fteam.engine;
 
+import fteam.engine.git.GitAgent;
 import fteam.engine.git.GitUtil;
+import fteam.engine.git.LocalGitAgent;
 import java.io.File;
 import java.time.Instant;
 import java.util.List;
@@ -11,36 +13,24 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import fteam.engine.git.GitAgent;
-import fteam.engine.git.LocalGitAgent;
-
-/**
- * Creates and tracks asynchronous workers for verify, dry-run, run, and report requests.
- */
+/** Creates and tracks asynchronous workers for verify, dry-run, run, and report requests. */
 public class WorkerManager {
   private final Map<Integer, WorkerMonitor> workers = new ConcurrentHashMap<>();
   private final ExecutorService warmPool = Executors.newFixedThreadPool(64);
 
-  /**
-   * Creates a worker manager with a shared execution pool.
-   */
-  public WorkerManager() {
-  }
+  /** Creates a worker manager with a shared execution pool. */
+  public WorkerManager() {}
 
-  /**
-   * Mutable monitor shared with a single worker execution.
-   */
+  /** Mutable monitor shared with a single worker execution. */
   public class WorkerMonitor {
     /** Indicates whether the associated worker has completed. */
     public final AtomicBoolean status = new AtomicBoolean(false);
+
     /** Collects status and log messages produced by the worker. */
     public final List<String> messages = new CopyOnWriteArrayList<>();
 
-    /**
-     * Creates an empty monitor for a new worker execution.
-     */
-    public WorkerMonitor() {
-    }
+    /** Creates an empty monitor for a new worker execution. */
+    public WorkerMonitor() {}
   }
 
   /**
@@ -103,17 +93,30 @@ public class WorkerManager {
         String currentCommit = GitUtil.currentCommit(repoDir);
 
         if (branch != null && !branch.isEmpty() && !branch.equals(currentBranch)) {
-          monitor.messages.add("ERROR: requested branch " + branch
-              + " but current branch is " + currentBranch + ". Please checkout " + branch + " first.");
+          monitor.messages.add(
+              "ERROR: requested branch "
+                  + branch
+                  + " but current branch is "
+                  + currentBranch
+                  + ". Please checkout "
+                  + branch
+                  + " first.");
           monitor.status.set(true);
           Integer id = ("failed-run-" + java.time.Instant.now()).hashCode();
           workers.put(id, monitor);
           return id;
         }
 
-        if (commit != null && !commit.isEmpty() && !"latest".equals(commit) && !commit.equals(currentCommit)) {
-          monitor.messages.add("ERROR: requested commit " + commit
-              + " but current HEAD is " + currentCommit + ". Please checkout the requested commit first.");
+        if (commit != null
+            && !commit.isEmpty()
+            && !"latest".equals(commit)
+            && !commit.equals(currentCommit)) {
+          monitor.messages.add(
+              "ERROR: requested commit "
+                  + commit
+                  + " but current HEAD is "
+                  + currentCommit
+                  + ". Please checkout the requested commit first.");
           monitor.status.set(true);
           Integer id = ("failed-run-" + java.time.Instant.now()).hashCode();
           workers.put(id, monitor);
@@ -165,8 +168,6 @@ public class WorkerManager {
     warmPool.submit(reportWorker);
     return id;
   }
-
-
 
   /**
    * Returns the completion state of the identified worker.

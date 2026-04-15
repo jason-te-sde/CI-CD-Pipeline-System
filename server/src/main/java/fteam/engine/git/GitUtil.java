@@ -23,7 +23,8 @@ public class GitUtil {
    * @throws Exception when Git invocation fails
    */
   public static String currentBranch(File repoDir) throws Exception {
-    return run(repoDir, "git", "-C", repoDir.getAbsolutePath(), "branch", "--show-current").trim();
+    return run(repoDir, "git", "-C", repoDir.getAbsolutePath(), "branch", "--show-current")
+        .trim();
   }
 
   /**
@@ -46,10 +47,14 @@ public class GitUtil {
     StringBuilder sb = new StringBuilder();
     try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
       String line;
-      while ((line = br.readLine()) != null) sb.append(line).append("\n");
+      while ((line = br.readLine()) != null) {
+        sb.append(line).append("\n");
+      }
     }
     int code = p.waitFor();
-    if (code != 0) throw new RuntimeException("Command failed: " + String.join(" ", cmd));
+    if (code != 0) {
+      throw new RuntimeException("Command failed: " + String.join(" ", cmd));
+    }
     return sb.toString();
   }
 }

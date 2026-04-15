@@ -1,25 +1,19 @@
 package fteam.engine;
 
-import org.bson.Document;
-
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Date;
 import java.util.List;
+import org.bson.Document;
 
-/**
- * Renders pipeline execution data into YAML-like report responses for the API.
- */
+/** Renders pipeline execution data into YAML-like report responses for the API. */
 public class ReportService {
 
   private static final DateTimeFormatter FMT = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
 
-  /**
-   * Creates a stateless report service helper.
-   */
-  public ReportService() {
-  }
+  /** Creates a stateless report service helper. */
+  public ReportService() {}
 
   /**
    * Builds a report for a pipeline, run, stage, or job depending on the provided filters.
@@ -35,8 +29,6 @@ public class ReportService {
 
     Integer run = (runNo == null || runNo.isBlank()) ? null : Integer.parseInt(runNo);
     String st = (stage == null || stage.isBlank()) ? null : stage;
-    String jb = (job == null || job.isBlank()) ? null : job;
-
     // 1) pipeline: all runs
     if (run == null) {
       List<Document> runs = store.findRuns(pipeline);
@@ -62,6 +54,7 @@ public class ReportService {
     }
 
     // 3) stage: list jobs
+    String jb = (job == null || job.isBlank()) ? null : job;
     if (jb == null) {
       List<Document> jobDocs = store.findJobs(pipeline, run, st);
       return renderStage(runDoc, stageDoc, jobDocs);
@@ -160,7 +153,9 @@ public class ReportService {
     return sb.toString();
   }
 
-  private static String nzb(Boolean b) { return b == null ? "false" : String.valueOf(b); }
+  private static String nzb(Boolean b) {
+    return b == null ? "false" : String.valueOf(b);
+  }
 
   private static void headerRun(StringBuilder sb, Document runDoc) {
     sb.append("pipeline:\n");
@@ -175,12 +170,19 @@ public class ReportService {
   // ---------------- formatting helpers ----------------
 
   private static String fmtDate(Date d) {
-    if (d == null) return "null";
+    if (d == null) {
+      return "null";
+    }
     // 你 demo 输出有 -08:00，这里用系统时区格式化（本机是 America/Los_Angeles 就会是 -08/-07）
     OffsetDateTime odt = d.toInstant().atZone(ZoneId.systemDefault()).toOffsetDateTime();
     return FMT.format(odt);
   }
 
-  private static String nzs(String s) { return s == null ? "" : s; }
-  private static String nzi(Integer i) { return i == null ? "" : String.valueOf(i); }
+  private static String nzs(String s) {
+    return s == null ? "" : s;
+  }
+
+  private static String nzi(Integer i) {
+    return i == null ? "" : String.valueOf(i);
+  }
 }

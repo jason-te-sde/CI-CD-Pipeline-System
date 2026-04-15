@@ -3,7 +3,8 @@ package fteam.engine.git;
 import java.io.File;
 
 /**
- * Git agent that clones a repository into a temporary workspace and optionally checks out a branch or commit.
+ * Git agent that clones a repository into a temporary workspace and optionally checks out a
+ * branch or commit.
  */
 public class CheckoutGitAgent implements GitAgent {
 
@@ -16,7 +17,8 @@ public class CheckoutGitAgent implements GitAgent {
   }
 
   /**
-   * Prepares a fresh workspace by cloning the repository and applying the requested branch or commit selection.
+   * Prepares a fresh workspace by cloning the repository and applying the requested branch or
+   * commit selection.
    *
    * @param repoPath repository path or clone source
    * @param branch optional branch to check out
@@ -46,7 +48,9 @@ public class CheckoutGitAgent implements GitAgent {
 
   private void run(File dir, String... cmd) throws Exception {
     ProcessBuilder pb = new ProcessBuilder(cmd);
-    if (dir != null) pb.directory(dir);
+    if (dir != null) {
+      pb.directory(dir);
+    }
     pb.redirectErrorStream(true);
     Process p = pb.start();
     int code = p.waitFor();

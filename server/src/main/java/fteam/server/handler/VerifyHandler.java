@@ -3,7 +3,6 @@ package fteam.server.handler;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import fteam.engine.PipelineConfig;
-
 import java.io.IOException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -35,7 +34,8 @@ public class VerifyHandler implements HttpHandler {
   }
 
   private void handlePost(HttpExchange exchange) throws IOException {
-    String yamlContent = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+    String yamlContent =
+        new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
 
     if (yamlContent.isBlank()) {
       writeText(exchange, 400, "ERROR: request body is empty");
@@ -82,7 +82,9 @@ public class VerifyHandler implements HttpHandler {
 
   private static Map<String, String> parseQuery(String raw) {
     Map<String, String> map = new HashMap<>();
-    if (raw == null || raw.isBlank()) return map;
+    if (raw == null || raw.isBlank()) {
+      return map;
+    }
 
     for (String part : raw.split("&")) {
       String[] kv = part.split("=", 2);
