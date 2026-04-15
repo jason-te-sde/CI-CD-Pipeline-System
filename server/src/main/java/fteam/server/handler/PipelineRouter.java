@@ -7,10 +7,25 @@ import fteam.engine.ReportService;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
+/**
+ * Path-based router for report endpoints under {@code /api/pipelines/...}.
+ */
 public class PipelineRouter implements HttpHandler {
 
   private static final String PREFIX = "/api/pipelines/";
 
+  /**
+   * Creates a router for path-based report requests.
+   */
+  public PipelineRouter() {
+  }
+
+  /**
+   * Routes a path-based report request to the report service.
+   *
+   * @param exchange request/response exchange
+   * @throws IOException when request handling fails
+   */
   @Override
   public void handle(HttpExchange exchange) throws IOException {
     if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {

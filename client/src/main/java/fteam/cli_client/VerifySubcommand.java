@@ -10,6 +10,9 @@ import java.util.concurrent.Callable;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Parameters;
 
+/**
+ * CLI subcommand that validates one pipeline file or every YAML file inside a directory.
+ */
 @Command(
     name = "verify",
     description = "Verify if a given cicd configuration file is valid"
@@ -24,6 +27,17 @@ public class VerifySubcommand implements Callable<Integer> {
   )
   String filePath;
 
+  /**
+   * Creates the verify CLI subcommand.
+   */
+  public VerifySubcommand() {
+  }
+
+  /**
+   * Validates the requested file or directory and prints the validation results.
+   *
+   * @return exit code {@code 0} on success or {@code 1} when the path is invalid
+   */
   @Override
   public Integer call() {
     List<String> results = new ArrayList<>();

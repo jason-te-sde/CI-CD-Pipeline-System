@@ -4,6 +4,9 @@ import java.util.concurrent.Callable;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
+/**
+ * CLI subcommand that fetches reports for pipelines, runs, stages, or jobs.
+ */
 @Command(
     name = "report",
     description = "Get reports of pipeline runs"
@@ -38,6 +41,17 @@ public class ReportSubcommand implements Callable<Integer> {
       paramLabel = "JOB_NAME")
   String jobName;
 
+  /**
+   * Creates the report CLI subcommand.
+   */
+  public ReportSubcommand() {
+  }
+
+  /**
+   * Sends a report request using the selected pipeline, run, stage, and job filters.
+   *
+   * @return exit code {@code 0} on success or {@code 1} when the requested option combination is invalid
+   */
   @Override
   public Integer call() {
     if (pipelineName == null || pipelineName.isBlank()) {

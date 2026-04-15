@@ -14,10 +14,24 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.bridge.SLF4JBridgeHandler;
 
+/**
+ * Application entry point for the CI/CD server process.
+ */
 public class ServerMain {
 
   private static final Logger logger = LoggerFactory.getLogger(ServerMain.class);
 
+  /**
+   * Creates the server application entry-point type.
+   */
+  public ServerMain() {
+  }
+
+  /**
+   * Initializes logging and telemetry, then starts the HTTP server.
+   *
+   * @param args unused command-line arguments
+   */
   public static void main(String[] args) {
     SLF4JBridgeHandler.removeHandlersForRootLogger();
     SLF4JBridgeHandler.install();

@@ -34,6 +34,13 @@ public class JobScheduler {
     this(repoDir, null, callback);
   }
 
+  /**
+   * Creates a scheduler that can also pass a Kubernetes PVC workspace to jobs.
+   *
+   * @param repoDir working directory for job execution
+   * @param pvcName workspace PVC name for Kubernetes execution, or {@code null}
+   * @param callback callback for log output
+   */
   public JobScheduler(File repoDir, String pvcName, Job.JobExecutionCallback callback) {
     this.repoDir = repoDir;
     this.pvcName = pvcName;

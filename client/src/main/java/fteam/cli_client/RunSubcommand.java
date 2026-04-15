@@ -7,6 +7,9 @@ import java.util.concurrent.Callable;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
+/**
+ * CLI subcommand that starts a pipeline run against a repository snapshot.
+ */
 @Command(
     name = "run",
     description = "run a pipeline file on a specified version of files in a git repo"
@@ -51,6 +54,17 @@ public class RunSubcommand implements Callable<Integer> {
   )
   String repo;
 
+  /**
+   * Creates the run CLI subcommand.
+   */
+  public RunSubcommand() {
+  }
+
+  /**
+   * Resolves the requested pipeline definition and sends a run request to the server.
+   *
+   * @return exit code {@code 0} on success or {@code 1} when inputs are invalid
+   */
   @Override
   public Integer call() {
     if (name.isEmpty() && file.isEmpty()) {

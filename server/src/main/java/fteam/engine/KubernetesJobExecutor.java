@@ -23,6 +23,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Runs pipeline jobs as Kubernetes Jobs when the server is executing inside a cluster.
+ */
 public class KubernetesJobExecutor {
 
   private static final Logger logger = LoggerFactory.getLogger(KubernetesJobExecutor.class);
@@ -30,6 +33,11 @@ public class KubernetesJobExecutor {
   private final BatchV1Api batchApi;
   private final CoreV1Api coreApi;
 
+  /**
+   * Creates Kubernetes API clients using the current cluster or local kubeconfig context.
+   *
+   * @throws Exception when the Kubernetes client cannot be initialized
+   */
   public KubernetesJobExecutor() throws Exception {
     ApiClient client = Config.defaultClient();
     Configuration.setDefaultApiClient(client);
@@ -39,6 +47,8 @@ public class KubernetesJobExecutor {
 
   /**
    * Check if running inside a k8s cluster.
+   *
+   * @return {@code true} when an in-cluster service account token is available
    */
   public static boolean isInCluster() {
     return new File("/var/run/secrets/kubernetes.io/serviceaccount/token").exists();
@@ -52,6 +62,7 @@ public class KubernetesJobExecutor {
    * @param pvcName   PVC name for workspace mount
    * @param jobLabel  unique label for this job (e.g., "compile")
    * @return exit code (0 = success)
+   * @throws Exception when the job cannot be created, monitored, or cleaned up
    */
   public int runJob(String image, List<String> scripts, String pvcName, String jobLabel)
       throws Exception {
@@ -114,6 +125,10 @@ public class KubernetesJobExecutor {
 
   /**
    * Create a PVC for workspace sharing between pipeline jobs.
+   *
+   * @param runId run identifier used to derive the PVC name
+   * @return created PVC name
+   * @throws Exception when PVC creation fails
    */
   public String createWorkspacePvc(String runId) throws Exception {
     String pvcName = "workspace-" + runId;
@@ -135,6 +150,8 @@ public class KubernetesJobExecutor {
 
   /**
    * Delete workspace PVC after pipeline run finishes.
+   *
+   * @param pvcName PVC name to delete
    */
   public void deleteWorkspacePvc(String pvcName) {
     try {

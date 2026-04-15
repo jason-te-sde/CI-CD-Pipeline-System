@@ -17,15 +17,30 @@ import java.io.File;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Runs pipeline jobs inside Docker containers.
+ */
 public class DockerJobExecutor {
 
   private static final Logger logger = LoggerFactory.getLogger(DockerJobExecutor.class);
   private final DockerClient docker;
 
+  /**
+   * Creates a Docker client bound to the local engine.
+   */
   public DockerJobExecutor() {
     this.docker = DockerClientBuilder.getInstance().build();
   }
 
+  /**
+   * Executes a job inside a Docker container and returns the resulting exit code.
+   *
+   * @param image container image to run
+   * @param scripts shell commands to execute in order
+   * @param repoDir repository directory mounted into the container
+   * @return container exit code
+   * @throws Exception when container creation or execution fails
+   */
   public int runJob(String image, List<String> scripts, File repoDir) throws Exception {
     if (image == null || image.isBlank()) {
       throw new IllegalArgumentException("Job image is required for Docker execution");

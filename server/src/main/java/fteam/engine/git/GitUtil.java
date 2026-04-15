@@ -4,12 +4,35 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.InputStreamReader;
 
+/**
+ * Helper methods for querying Git state from a local repository.
+ */
 public class GitUtil {
 
+  /**
+   * Creates a utility holder for static Git helper methods.
+   */
+  public GitUtil() {
+  }
+
+  /**
+   * Returns the current checked-out branch name.
+   *
+   * @param repoDir repository directory
+   * @return current branch name
+   * @throws Exception when Git invocation fails
+   */
   public static String currentBranch(File repoDir) throws Exception {
     return run(repoDir, "git", "-C", repoDir.getAbsolutePath(), "branch", "--show-current").trim();
   }
 
+  /**
+   * Returns the current checked-out commit hash.
+   *
+   * @param repoDir repository directory
+   * @return current commit hash
+   * @throws Exception when Git invocation fails
+   */
   public static String currentCommit(File repoDir) throws Exception {
     return run(repoDir, "git", "-C", repoDir.getAbsolutePath(), "rev-parse", "HEAD").trim();
   }

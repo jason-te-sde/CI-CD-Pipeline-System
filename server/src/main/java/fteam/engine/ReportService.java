@@ -8,10 +8,28 @@ import java.time.format.DateTimeFormatter;
 import java.util.Date;
 import java.util.List;
 
+/**
+ * Renders pipeline execution data into YAML-like report responses for the API.
+ */
 public class ReportService {
 
   private static final DateTimeFormatter FMT = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
 
+  /**
+   * Creates a stateless report service helper.
+   */
+  public ReportService() {
+  }
+
+  /**
+   * Builds a report for a pipeline, run, stage, or job depending on the provided filters.
+   *
+   * @param pipeline pipeline name
+   * @param runNo optional run number
+   * @param stage optional stage name
+   * @param job optional job name
+   * @return rendered report text
+   */
   public static String renderReport(String pipeline, String runNo, String stage, String job) {
     DataStoreAgent store = DataStoreAgent.getInstance();
 

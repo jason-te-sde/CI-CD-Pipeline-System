@@ -14,15 +14,41 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import fteam.engine.git.GitAgent;
 import fteam.engine.git.LocalGitAgent;
 
+/**
+ * Creates and tracks asynchronous workers for verify, dry-run, run, and report requests.
+ */
 public class WorkerManager {
   private final Map<Integer, WorkerMonitor> workers = new ConcurrentHashMap<>();
   private final ExecutorService warmPool = Executors.newFixedThreadPool(64);
 
-  public class WorkerMonitor {
-    public final AtomicBoolean status = new AtomicBoolean(false);
-    public final List<String> messages = new CopyOnWriteArrayList<>();
+  /**
+   * Creates a worker manager with a shared execution pool.
+   */
+  public WorkerManager() {
   }
 
+  /**
+   * Mutable monitor shared with a single worker execution.
+   */
+  public class WorkerMonitor {
+    /** Indicates whether the associated worker has completed. */
+    public final AtomicBoolean status = new AtomicBoolean(false);
+    /** Collects status and log messages produced by the worker. */
+    public final List<String> messages = new CopyOnWriteArrayList<>();
+
+    /**
+     * Creates an empty monitor for a new worker execution.
+     */
+    public WorkerMonitor() {
+    }
+  }
+
+  /**
+   * Starts a verification worker.
+   *
+   * @param content pipeline configuration content
+   * @return worker identifier
+   */
   public int getVerifyWorker(String content) {
     Worker verifyWorker = VerifyWorker.fromFileString(content);
     WorkerMonitor monitor = new WorkerMonitor();
@@ -34,6 +60,12 @@ public class WorkerManager {
     return id;
   }
 
+  /**
+   * Starts a dry-run worker.
+   *
+   * @param content pipeline configuration content
+   * @return worker identifier
+   */
   public int getDryrunWorker(String content) {
     Worker dryrunWorker = DryrunWorker.fromFileString(content);
     WorkerMonitor monitor = new WorkerMonitor();
@@ -46,6 +78,15 @@ public class WorkerManager {
     return id;
   }
 
+  /**
+   * Starts a pipeline run worker after validating the requested Git state.
+   *
+   * @param content pipeline configuration content
+   * @param repo repository path
+   * @param commit requested commit
+   * @param branch requested branch
+   * @return worker identifier
+   */
   public int getRunWorker(String content, String repo, String commit, String branch) {
     Worker runWorker;
     WorkerMonitor monitor = new WorkerMonitor();
@@ -103,6 +144,15 @@ public class WorkerManager {
     return id;
   }
 
+  /**
+   * Starts a report worker.
+   *
+   * @param pipelineName pipeline name
+   * @param runNo optional run number
+   * @param stageName optional stage name
+   * @param jobName optional job name
+   * @return worker identifier
+   */
   public int getReportWorker(String pipelineName, String runNo, String stageName, String jobName) {
     Worker reportWorker = new ReportWorker(pipelineName, runNo, stageName, jobName);
     WorkerMonitor monitor = new WorkerMonitor();
@@ -118,15 +168,32 @@ public class WorkerManager {
 
 
 
+  /**
+   * Returns the completion state of the identified worker.
+   *
+   * @param id worker identifier
+   * @return {@code true} when the worker has finished
+   */
   public boolean getWorkerStatus(int id) {
     boolean isDone = workers.get(id).status.get();
     return isDone;
   }
 
+  /**
+   * Returns all messages collected for the identified worker.
+   *
+   * @param id worker identifier
+   * @return worker messages
+   */
   public List<String> getWorkerMessages(int id) {
     return workers.get(id).messages;
   }
 
+  /**
+   * Removes the identified worker monitor from the manager.
+   *
+   * @param id worker identifier
+   */
   public void removeWorker(int id) {
     workers.remove(id);
   }

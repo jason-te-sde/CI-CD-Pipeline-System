@@ -11,9 +11,17 @@ import java.util.List;
 import static com.mongodb.client.model.Filters.*;
 import static com.mongodb.client.model.Updates.*;
 
+/**
+ * MongoDB-backed persistence layer for pipeline, stage, and job execution records.
+ */
 public class DataStoreAgent {
 
   private static final DataStoreAgent INSTANCE = new DataStoreAgent();
+  /**
+   * Returns the singleton datastore instance.
+   *
+   * @return shared datastore instance
+   */
   public static DataStoreAgent getInstance() { return INSTANCE; }
 
   private final MongoClient client;
@@ -38,6 +46,12 @@ public class DataStoreAgent {
     this.counters = db.getCollection("counters");
   }
 
+  /**
+   * Allocates the next run number for the given pipeline.
+   *
+   * @param pipeline pipeline name
+   * @return next sequential run number
+   */
   public int nextRunNo(String pipeline) {
     Document updated = counters.findOneAndUpdate(
         eq("_id", pipeline),
@@ -47,6 +61,16 @@ public class DataStoreAgent {
     return updated.getInteger("seq");
   }
 
+  /**
+   * Records the start of a pipeline run.
+   *
+   * @param pipeline pipeline name
+   * @param runNo run number
+   * @param start run start time
+   * @param gitRepo repository identifier
+   * @param gitBranch branch used for the run
+   * @param gitHash commit hash used for the run
+   */
   public void startRun(String pipeline, int runNo, OffsetDateTime start,
       String gitRepo, String gitBranch, String gitHash) {
     Document doc = new Document()
@@ -66,6 +90,14 @@ public class DataStoreAgent {
     );
   }
 
+  /**
+   * Records the completion of a pipeline run.
+   *
+   * @param pipeline pipeline name
+   * @param runNo run number
+   * @param end run end time
+   * @param status final run status
+   */
   public void finishRun(String pipeline, int runNo, OffsetDateTime end, String status) {
     runs.updateOne(
         and(eq("pipeline", pipeline), eq("runNo", runNo)),
@@ -73,6 +105,13 @@ public class DataStoreAgent {
     );
   }
 
+  /**
+   * Stores the trace identifier associated with a pipeline run.
+   *
+   * @param pipeline pipeline name
+   * @param runNo run number
+   * @param traceId trace identifier
+   */
   public void setTraceId(String pipeline, int runNo, String traceId) {
     runs.updateOne(
         and(eq("pipeline", pipeline), eq("runNo", runNo)),
@@ -80,6 +119,14 @@ public class DataStoreAgent {
     );
   }
 
+  /**
+   * Records the start of a stage execution.
+   *
+   * @param pipeline pipeline name
+   * @param runNo run number
+   * @param stage stage name
+   * @param start stage start time
+   */
   public void startStage(String pipeline, int runNo, String stage, OffsetDateTime start) {
     Document doc = new Document()
         .append("pipeline", pipeline)
@@ -96,6 +143,15 @@ public class DataStoreAgent {
     );
   }
 
+  /**
+   * Records the completion of a stage execution.
+   *
+   * @param pipeline pipeline name
+   * @param runNo run number
+   * @param stage stage name
+   * @param end stage end time
+   * @param status final stage status
+   */
   public void finishStage(String pipeline, int runNo, String stage, OffsetDateTime end, String status) {
     stages.updateOne(
         and(eq("pipeline", pipeline), eq("runNo", runNo), eq("stage", stage)),
@@ -103,6 +159,19 @@ public class DataStoreAgent {
     );
   }
 
+  /**
+   * Inserts or updates the execution record for a single job.
+   *
+   * @param pipeline pipeline name
+   * @param runNo run number
+   * @param stage stage name
+   * @param job job name
+   * @param start job start time
+   * @param end job end time
+   * @param status final job status
+   * @param errorMessage recorded error message, if any
+   * @param failures whether the job is allowed to fail
+   */
   public void upsertJob(String pipeline, int runNo, String stage, String job,
       OffsetDateTime start, OffsetDateTime end, String status, String errorMessage, boolean failures) {
     Document setDoc = new Document()
@@ -124,32 +193,77 @@ public class DataStoreAgent {
   }
 
   // ===== report queries =====
+  /**
+   * Returns all recorded runs for a pipeline in ascending run order.
+   *
+   * @param pipeline pipeline name
+   * @return list of run documents
+   */
   public List<Document> findRuns(String pipeline) {
     return runs.find(eq("pipeline", pipeline))
         .sort(Sorts.ascending("runNo"))
         .into(new java.util.ArrayList<>());
   }
 
+  /**
+   * Returns a single run document.
+   *
+   * @param pipeline pipeline name
+   * @param runNo run number
+   * @return run document or {@code null} when not found
+   */
   public Document findRun(String pipeline, int runNo) {
     return runs.find(and(eq("pipeline", pipeline), eq("runNo", runNo))).first();
   }
 
+  /**
+   * Returns all recorded stages for a pipeline run.
+   *
+   * @param pipeline pipeline name
+   * @param runNo run number
+   * @return list of stage documents
+   */
   public List<Document> findStages(String pipeline, int runNo) {
     return stages.find(and(eq("pipeline", pipeline), eq("runNo", runNo)))
         .sort(Sorts.ascending("stage"))
         .into(new java.util.ArrayList<>());
   }
 
+  /**
+   * Returns a single stage document.
+   *
+   * @param pipeline pipeline name
+   * @param runNo run number
+   * @param stage stage name
+   * @return stage document or {@code null} when not found
+   */
   public Document findStage(String pipeline, int runNo, String stage) {
     return stages.find(and(eq("pipeline", pipeline), eq("runNo", runNo), eq("stage", stage))).first();
   }
 
+  /**
+   * Returns all recorded jobs for a stage in a pipeline run.
+   *
+   * @param pipeline pipeline name
+   * @param runNo run number
+   * @param stage stage name
+   * @return list of job documents
+   */
   public List<Document> findJobs(String pipeline, int runNo, String stage) {
     return jobs.find(and(eq("pipeline", pipeline), eq("runNo", runNo), eq("stage", stage)))
         .sort(Sorts.ascending("job"))
         .into(new java.util.ArrayList<>());
   }
 
+  /**
+   * Returns a single job document.
+   *
+   * @param pipeline pipeline name
+   * @param runNo run number
+   * @param stage stage name
+   * @param job job name
+   * @return job document or {@code null} when not found
+   */
   public Document findJob(String pipeline, int runNo, String stage, String job) {
     return jobs.find(and(eq("pipeline", pipeline), eq("runNo", runNo), eq("stage", stage), eq("job", job))).first();
   }

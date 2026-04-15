@@ -7,6 +7,9 @@ import java.util.concurrent.Callable;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Parameters;
 
+/**
+ * CLI subcommand that validates a pipeline file and prints the planned execution order.
+ */
 @Command(
     name = "dryrun",
     description = "Validate a pipeline file and output its job execution order if valid"
@@ -20,6 +23,17 @@ public class DryrunSubcommand implements Callable<Integer> {
   )
   String filePath;
 
+  /**
+   * Creates the dry-run CLI subcommand.
+   */
+  public DryrunSubcommand() {
+  }
+
+  /**
+   * Executes the dry-run request for the provided pipeline file.
+   *
+   * @return exit code {@code 0} on success or {@code 1} when the file is invalid
+   */
   @Override
   public Integer call() {
     if (filePath.isEmpty()) {

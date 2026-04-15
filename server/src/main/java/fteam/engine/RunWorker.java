@@ -16,6 +16,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 
+/**
+ * Worker that validates a pipeline configuration and executes it against a repository.
+ */
 public class RunWorker extends Worker {
 
   private static final Logger logger = LoggerFactory.getLogger(RunWorker.class);
@@ -30,15 +33,31 @@ public class RunWorker extends Worker {
     this.repoDir = repoDir;
   }
 
+  /**
+   * Creates a run worker from inline YAML content and a prepared repository directory.
+   *
+   * @param fileString pipeline configuration content
+   * @param repoDir repository directory to execute against
+   * @return configured run worker
+   */
   public static RunWorker fromFileString(String fileString, File repoDir) {
     return new RunWorker(fileString, repoDir);
   }
 
+  /**
+   * Sets Git metadata that will be persisted with the pipeline run.
+   *
+   * @param branch Git branch name
+   * @param commit Git commit identifier
+   */
   public void setGitInfo(String branch, String commit) {
     this.gitBranch = (branch == null) ? "" : branch;
     this.gitCommit = (commit == null) ? "" : commit;
   }
 
+  /**
+   * Executes the configured pipeline and records the resulting run, stage, and job state.
+   */
   @Override
   public void run() {
     PipelineConfig cfg = PipelineConfig.fromFile(configurationString);
