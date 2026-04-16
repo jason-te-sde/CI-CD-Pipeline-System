@@ -22,6 +22,7 @@ import org.slf4j.MDC;
 public class Job implements Runnable {
 
   private static final Logger logger = LoggerFactory.getLogger(Job.class);
+  private static final String FAILURES_KEY = "failures";
 
   private String name;
   private String stage;
@@ -69,10 +70,10 @@ public class Job implements Runnable {
   private Job(Builder builder) {
     this.name = builder.name;
     this.stage = builder.stage;
-    this.needs = builder.needs;
+    this.needs = builder.requiredJobs;
     this.image = builder.image;
     this.scripts = builder.scripts;
-    this.failures = builder.failures;
+    this.failures = builder.failureAllowed;
   }
 
   // ========== Runnable implementation ==========
@@ -169,9 +170,10 @@ public class Job implements Runnable {
       Process p = pb.start();
 
       try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
-        String line;
-        while ((line = br.readLine()) != null) {
+        String line = br.readLine();
+        while (line != null) {
           log(line);
+          line = br.readLine();
         }
       }
 
@@ -297,12 +299,12 @@ public class Job implements Runnable {
         needs.add((String) o);
       }
     }
-    Object failuresObj = jobMap.get("failures");
+    Object failuresObj = jobMap.get(FAILURES_KEY);
     boolean failures = false;
 
     if (failuresObj != null) {
       if (!(failuresObj instanceof Boolean b)) {
-        throw new IllegalArgumentException("`failures` must be boolean true/false");
+        throw new IllegalArgumentException("`" + FAILURES_KEY + "` must be boolean true/false");
       }
       failures = b;
     }
@@ -316,10 +318,10 @@ public class Job implements Runnable {
   static class Builder {
     private String name;
     private String stage;
-    private List<String> needs = null;
+    private List<String> requiredJobs = null;
     private String image;
     private List<String> scripts;
-    private boolean failures = false;
+    private boolean failureAllowed = false;
 
     Builder(String name, String stage, String image, List<String> scripts) {
       this.name = name;
@@ -329,12 +331,12 @@ public class Job implements Runnable {
     }
 
     Builder needs(List<String> needs) {
-      this.needs = needs;
+      this.requiredJobs = needs;
       return this;
     }
 
     Builder failures(boolean failures) {
-      this.failures = failures;
+      this.failureAllowed = failures;
       return this;
     }
 

@@ -11,6 +11,10 @@ import io.prometheus.client.hotspot.DefaultExports;
 public final class MetricsRegistry {
 
   private static final MetricsRegistry INSTANCE = new MetricsRegistry();
+  private static final String LABEL_PIPELINE = "pipeline";
+  private static final String LABEL_STATUS = "status";
+  private static final String LABEL_STAGE = "stage";
+  private static final String LABEL_JOB = "job";
 
   /**
    * Returns the singleton metrics registry.
@@ -36,34 +40,34 @@ public final class MetricsRegistry {
     pipelineRunsTotal = Counter.build()
         .name("cicd_pipeline_runs_total")
         .help("Total number of pipeline runs")
-        .labelNames("pipeline", "status")
+        .labelNames(LABEL_PIPELINE, LABEL_STATUS)
         .register(registry);
 
     pipelineDurationSeconds = Histogram.build()
         .name("cicd_pipeline_duration_seconds")
         .help("Pipeline execution duration in seconds")
-        .labelNames("pipeline")
+        .labelNames(LABEL_PIPELINE)
         .buckets(1, 5, 10, 30, 60, 120, 300, 600)
         .register(registry);
 
     stageDurationSeconds = Histogram.build()
         .name("cicd_stage_duration_seconds")
         .help("Stage execution duration in seconds")
-        .labelNames("pipeline", "stage")
+        .labelNames(LABEL_PIPELINE, LABEL_STAGE)
         .buckets(1, 5, 10, 30, 60, 120, 300)
         .register(registry);
 
     jobDurationSeconds = Histogram.build()
         .name("cicd_job_duration_seconds")
         .help("Job execution duration in seconds")
-        .labelNames("pipeline", "stage", "job")
+        .labelNames(LABEL_PIPELINE, LABEL_STAGE, LABEL_JOB)
         .buckets(0.5, 1, 5, 10, 30, 60, 120)
         .register(registry);
 
     jobRunsTotal = Counter.build()
         .name("cicd_job_runs_total")
         .help("Total number of job runs")
-        .labelNames("pipeline", "stage", "job", "status")
+        .labelNames(LABEL_PIPELINE, LABEL_STAGE, LABEL_JOB, LABEL_STATUS)
         .register(registry);
   }
 

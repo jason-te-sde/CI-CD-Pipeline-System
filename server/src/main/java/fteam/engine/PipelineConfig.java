@@ -17,6 +17,8 @@ import org.yaml.snakeyaml.nodes.SequenceNode;
 
 /** Parsed and validated representation of a pipeline configuration file. */
 public class PipelineConfig {
+  private static final String PIPELINE_KEY = "pipeline";
+  private static final String STAGES_KEY = "stages";
   private Set<String> stages;
   private String name;
   private String description;
@@ -332,33 +334,38 @@ public class PipelineConfig {
     }
 
     // ---------- pipeline (node) ----------
-    Node pipelineNode = findValueNode(rootMapNode, "pipeline");
+    Node pipelineNode = findValueNode(rootMapNode, PIPELINE_KEY);
     if (pipelineNode == null) {
       Mark m = rootNode.getStartMark();
-      return badAt(sourceFileForMsg, line(m), col(m), "missing required `pipeline` section");
+      return badAt(
+          sourceFileForMsg, line(m), col(m), "missing required `" + PIPELINE_KEY + "` section");
     }
 
     MappingNode pipelineMapNode = asMapping(pipelineNode);
     if (pipelineMapNode == null) {
-      Mark km = findKeyMark(rootMapNode, "pipeline");
-      return badAt(sourceFileForMsg, line(km), col(km), "`pipeline` must be a mapping");
+      Mark km = findKeyMark(rootMapNode, PIPELINE_KEY);
+      return badAt(
+          sourceFileForMsg, line(km), col(km), "`" + PIPELINE_KEY + "` must be a mapping");
     }
 
     // ---------- stages (node) ----------
-    Node stagesNode = findValueNode(rootMapNode, "stages");
+    Node stagesNode = findValueNode(rootMapNode, STAGES_KEY);
     if (stagesNode == null) {
-      return badAt(sourceFileForMsg, 1, 1, "missing required `stages` (expected list)");
+      return badAt(
+          sourceFileForMsg, 1, 1, "missing required `" + STAGES_KEY + "` (expected list)");
     }
     if (asSequence(stagesNode) == null) {
-      Mark kmStages = findKeyMark(rootMapNode, "stages");
-      return badAt(sourceFileForMsg, line(kmStages), col(kmStages), "`stages` must be a list");
+      Mark kmStages = findKeyMark(rootMapNode, STAGES_KEY);
+      return badAt(
+          sourceFileForMsg, line(kmStages), col(kmStages), "`" + STAGES_KEY + "` must be a list");
     }
 
     // ---------- pipeline values ----------
-    Map<String, Object> pipeline = asMap(root.get("pipeline"));
+    Map<String, Object> pipeline = asMap(root.get(PIPELINE_KEY));
     if (pipeline == null) {
-      Mark km = findKeyMark(rootMapNode, "pipeline");
-      return badAt(sourceFileForMsg, line(km), col(km), "`pipeline` must be a mapping");
+      Mark km = findKeyMark(rootMapNode, PIPELINE_KEY);
+      return badAt(
+          sourceFileForMsg, line(km), col(km), "`" + PIPELINE_KEY + "` must be a mapping");
     }
 
     Mark kmName = findKeyMark(pipelineMapNode, "name");
@@ -397,31 +404,31 @@ public class PipelineConfig {
     }
 
     // ---------- stages values ----------
-    Object stagesObj = root.get("stages");
+    Object stagesObj = root.get(STAGES_KEY);
     List<Object> stagesRaw = asList(stagesObj);
     if (stagesRaw == null || stagesRaw.isEmpty()) {
-      Mark kmStages = findKeyMark(rootMapNode, "stages");
+      Mark kmStages = findKeyMark(rootMapNode, STAGES_KEY);
       return badAt(
           sourceFileForMsg,
           line(kmStages),
           col(kmStages),
-          "`stages` must be a non-empty list of Strings");
+          "`" + STAGES_KEY + "` must be a non-empty list of Strings");
     }
 
     List<String> stagesList = new ArrayList<>();
     Set<String> stagesSet = new HashSet<>();
     for (Object s : stagesRaw) {
       if (!(s instanceof String) || ((String) s).isBlank()) {
-        Mark kmStages = findKeyMark(rootMapNode, "stages");
+        Mark kmStages = findKeyMark(rootMapNode, STAGES_KEY);
         return badAt(
             sourceFileForMsg,
             line(kmStages),
             col(kmStages),
-            "wrong type/value in `stages`. Expected non-empty String, given " + s);
+            "wrong type/value in `" + STAGES_KEY + "`. Expected non-empty String, given " + s);
       }
       String ss = (String) s;
       if (!stagesSet.add(ss)) {
-        Mark kmStages = findKeyMark(rootMapNode, "stages");
+        Mark kmStages = findKeyMark(rootMapNode, STAGES_KEY);
         return badAt(
             sourceFileForMsg, line(kmStages), col(kmStages), "duplicate stage name: " + ss);
       }
@@ -432,7 +439,7 @@ public class PipelineConfig {
     List<Job> jobs = new ArrayList<>();
     for (Map.Entry<String, Object> entry : root.entrySet()) {
       String key = entry.getKey();
-      if (key.equals("pipeline") || key.equals("stages")) {
+      if (key.equals(PIPELINE_KEY) || key.equals(STAGES_KEY)) {
         continue;
       }
 
@@ -468,7 +475,7 @@ public class PipelineConfig {
       }
 
       String topKey = ks.getValue();
-      if (topKey.equals("pipeline") || topKey.equals("stages")) {
+      if (topKey.equals(PIPELINE_KEY) || topKey.equals(STAGES_KEY)) {
         continue;
       }
 

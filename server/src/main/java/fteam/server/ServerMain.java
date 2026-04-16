@@ -20,6 +20,11 @@ import org.slf4j.bridge.SLF4JBridgeHandler;
 public class ServerMain {
 
   private static final Logger logger = LoggerFactory.getLogger(ServerMain.class);
+  private static OtlpGrpcLogRecordExporter logExporter;
+  private static SdkLoggerProvider loggerProvider;
+  private static OtlpGrpcSpanExporter spanExporter;
+  private static SdkTracerProvider tracerProvider;
+  private static OpenTelemetrySdk sdk;
 
   /**
    * Creates the server application entry-point type.
@@ -51,28 +56,47 @@ public class ServerMain {
         .put(AttributeKey.stringKey("service.name"), "cicd-server")
         .build();
 
-    OtlpGrpcLogRecordExporter logExporter = OtlpGrpcLogRecordExporter.builder()
+    logExporter = OtlpGrpcLogRecordExporter.builder()
         .setEndpoint(endpoint)
         .build();
 
-    SdkLoggerProvider loggerProvider = SdkLoggerProvider.builder()
+    loggerProvider = SdkLoggerProvider.builder()
         .setResource(resource)
         .addLogRecordProcessor(SimpleLogRecordProcessor.create(logExporter))
         .build();
 
-    OtlpGrpcSpanExporter spanExporter = OtlpGrpcSpanExporter.builder()
+    spanExporter = OtlpGrpcSpanExporter.builder()
         .setEndpoint(endpoint)
         .build();
 
-    SdkTracerProvider tracerProvider = SdkTracerProvider.builder()
+    tracerProvider = SdkTracerProvider.builder()
         .setResource(resource)
         .addSpanProcessor(SimpleSpanProcessor.create(spanExporter))
         .build();
 
-    OpenTelemetrySdk sdk = OpenTelemetrySdk.builder()
+    sdk = OpenTelemetrySdk.builder()
         .setLoggerProvider(loggerProvider)
         .setTracerProvider(tracerProvider)
         .buildAndRegisterGlobal();
     OpenTelemetryAppender.install(sdk);
+    Runtime.getRuntime().addShutdownHook(new Thread(ServerMain::shutdownOpenTelemetry));
+  }
+
+  private static void shutdownOpenTelemetry() {
+    if (sdk != null) {
+      sdk.close();
+    }
+    if (tracerProvider != null) {
+      tracerProvider.close();
+    }
+    if (spanExporter != null) {
+      spanExporter.close();
+    }
+    if (loggerProvider != null) {
+      loggerProvider.close();
+    }
+    if (logExporter != null) {
+      logExporter.close();
+    }
   }
 }
