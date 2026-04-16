@@ -12,6 +12,12 @@ It supports:
 
 ---
 
+## Submission Docs
+
+- Feature status: [FeatureStatus.md](/Users/terigong/Documents/Northeastern%20University/CS7580/f-team/FeatureStatus.md)
+- Control component API: [dev-docs/api/control-component-api.md](/Users/terigong/Documents/Northeastern%20University/CS7580/f-team/dev-docs/api/control-component-api.md)
+- Datastore design: [dev-docs/design/datastore.md](/Users/terigong/Documents/Northeastern%20University/CS7580/f-team/dev-docs/design/datastore.md)
+
 ## High-Level Architecture
 
 ```mermaid
