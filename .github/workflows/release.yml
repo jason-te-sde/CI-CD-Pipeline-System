@@ -61,7 +61,6 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
 
       - name: Upload client jar to GitHub Release
-        if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
           files: client/build/libs/client-all.jar
