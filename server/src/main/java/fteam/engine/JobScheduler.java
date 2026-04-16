@@ -97,11 +97,9 @@ public class JobScheduler {
 
     Tracer tracer = GlobalOpenTelemetry.getTracer("cicd-server");
     Span stageSpan = tracer.spanBuilder("stage:" + stageName).startSpan();
-    Scope stageScope = stageSpan.makeCurrent();
-
     callback.onMessage("\n========== Executing Stage: " + stageName + " ==========");
 
-    try {
+    try (Scope stageScope = stageSpan.makeCurrent()) {
       Map<String, Job> jobMap = jobs.stream().collect(Collectors.toMap(Job::getName, j -> j));
 
       List<List<Job>> executionLevels = topologicalSort(jobs, jobMap);
@@ -139,7 +137,6 @@ public class JobScheduler {
       return false;
     } finally {
       stageSpan.end();
-      stageScope.close();
     }
   }
 
@@ -216,7 +213,9 @@ public class JobScheduler {
     int iteration = 0;
 
     while (completed.size() < jobs.size()) {
-      if (iteration++ > maxIterations) {
+      int currentIteration = iteration;
+      iteration++;
+      if (currentIteration > maxIterations) {
         throw new IllegalStateException(
             "Circular dependency detected in jobs: "
                 + jobs.stream()

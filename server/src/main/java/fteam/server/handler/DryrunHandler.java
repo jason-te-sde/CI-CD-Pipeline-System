@@ -16,6 +16,9 @@ import java.util.Map;
  */
 public class DryrunHandler implements HttpHandler {
 
+  private static final String POST_METHOD = "POST";
+  private static final String GET_METHOD = "GET";
+
   /**
    * Dispatches dry-run requests based on the HTTP method.
    *
@@ -26,9 +29,9 @@ public class DryrunHandler implements HttpHandler {
   public void handle(HttpExchange exchange) throws IOException {
     String method = exchange.getRequestMethod();
 
-    if ("POST".equalsIgnoreCase(method)) {
+    if (POST_METHOD.equalsIgnoreCase(method)) {
       handlePost(exchange);
-    } else if ("GET".equalsIgnoreCase(method)) {
+    } else if (GET_METHOD.equalsIgnoreCase(method)) {
       handleGet(exchange);
     } else {
       writeText(exchange, 405, "ERROR: Method Not Allowed");

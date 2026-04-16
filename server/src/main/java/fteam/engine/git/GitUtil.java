@@ -46,9 +46,10 @@ public class GitUtil {
 
     StringBuilder sb = new StringBuilder();
     try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
-      String line;
-      while ((line = br.readLine()) != null) {
+      String line = br.readLine();
+      while (line != null) {
         sb.append(line).append("\n");
+        line = br.readLine();
       }
     }
     int code = p.waitFor();

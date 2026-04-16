@@ -23,6 +23,12 @@ import org.bson.Document;
 public class DataStoreAgent {
 
   private static final DataStoreAgent INSTANCE = new DataStoreAgent();
+  private static final String FIELD_PIPELINE = "pipeline";
+  private static final String FIELD_RUN_NO = "runNo";
+  private static final String FIELD_STATUS = "status";
+  private static final String FIELD_END_TIME = "endTime";
+  private static final String FIELD_STAGE = "stage";
+  private static final String FIELD_JOB = "job";
 
   /**
    * Returns the singleton datastore instance.
@@ -89,17 +95,17 @@ public class DataStoreAgent {
       String gitHash) {
     Document doc =
         new Document()
-            .append("pipeline", pipeline)
-            .append("runNo", runNo)
-            .append("status", "running")
+            .append(FIELD_PIPELINE, pipeline)
+            .append(FIELD_RUN_NO, runNo)
+            .append(FIELD_STATUS, "running")
             .append("startTime", toDate(start))
-            .append("endTime", null)
+            .append(FIELD_END_TIME, null)
             .append("gitRepo", nz(gitRepo))
             .append("gitBranch", nz(gitBranch))
             .append("gitHash", nz(gitHash));
 
     runs.updateOne(
-        and(eq("pipeline", pipeline), eq("runNo", runNo)),
+        and(eq(FIELD_PIPELINE, pipeline), eq(FIELD_RUN_NO, runNo)),
         new Document("$setOnInsert", doc),
         new UpdateOptions().upsert(true));
   }
@@ -114,8 +120,8 @@ public class DataStoreAgent {
    */
   public void finishRun(String pipeline, int runNo, OffsetDateTime end, String status) {
     runs.updateOne(
-        and(eq("pipeline", pipeline), eq("runNo", runNo)),
-        combine(set("endTime", toDate(end)), set("status", status)));
+        and(eq(FIELD_PIPELINE, pipeline), eq(FIELD_RUN_NO, runNo)),
+        combine(set(FIELD_END_TIME, toDate(end)), set(FIELD_STATUS, status)));
   }
 
   /**
@@ -126,7 +132,8 @@ public class DataStoreAgent {
    * @param traceId trace identifier
    */
   public void setTraceId(String pipeline, int runNo, String traceId) {
-    runs.updateOne(and(eq("pipeline", pipeline), eq("runNo", runNo)), set("traceId", traceId));
+    runs.updateOne(
+        and(eq(FIELD_PIPELINE, pipeline), eq(FIELD_RUN_NO, runNo)), set("traceId", traceId));
   }
 
   /**
@@ -140,15 +147,15 @@ public class DataStoreAgent {
   public void startStage(String pipeline, int runNo, String stage, OffsetDateTime start) {
     Document doc =
         new Document()
-            .append("pipeline", pipeline)
-            .append("runNo", runNo)
-            .append("stage", stage)
-            .append("status", "running")
+            .append(FIELD_PIPELINE, pipeline)
+            .append(FIELD_RUN_NO, runNo)
+            .append(FIELD_STAGE, stage)
+            .append(FIELD_STATUS, "running")
             .append("startTime", toDate(start))
-            .append("endTime", null);
+            .append(FIELD_END_TIME, null);
 
     stages.updateOne(
-        and(eq("pipeline", pipeline), eq("runNo", runNo), eq("stage", stage)),
+        and(eq(FIELD_PIPELINE, pipeline), eq(FIELD_RUN_NO, runNo), eq(FIELD_STAGE, stage)),
         new Document("$setOnInsert", doc),
         new UpdateOptions().upsert(true));
   }
@@ -165,8 +172,8 @@ public class DataStoreAgent {
   public void finishStage(
       String pipeline, int runNo, String stage, OffsetDateTime end, String status) {
     stages.updateOne(
-        and(eq("pipeline", pipeline), eq("runNo", runNo), eq("stage", stage)),
-        combine(set("endTime", toDate(end)), set("status", status)));
+        and(eq(FIELD_PIPELINE, pipeline), eq(FIELD_RUN_NO, runNo), eq(FIELD_STAGE, stage)),
+        combine(set(FIELD_END_TIME, toDate(end)), set(FIELD_STATUS, status)));
   }
 
   /**
@@ -194,18 +201,22 @@ public class DataStoreAgent {
       boolean failures) {
     Document setDoc =
         new Document()
-            .append("pipeline", pipeline)
-            .append("runNo", runNo)
-            .append("stage", stage)
-            .append("job", job)
-            .append("status", status)
+            .append(FIELD_PIPELINE, pipeline)
+            .append(FIELD_RUN_NO, runNo)
+            .append(FIELD_STAGE, stage)
+            .append(FIELD_JOB, job)
+            .append(FIELD_STATUS, status)
             .append("startTime", start == null ? null : toDate(start))
-            .append("endTime", end == null ? null : toDate(end))
+            .append(FIELD_END_TIME, end == null ? null : toDate(end))
             .append("errorMessage", nz(errorMessage))
             .append("failures", failures);
 
     jobs.updateOne(
-        and(eq("pipeline", pipeline), eq("runNo", runNo), eq("stage", stage), eq("job", job)),
+        and(
+            eq(FIELD_PIPELINE, pipeline),
+            eq(FIELD_RUN_NO, runNo),
+            eq(FIELD_STAGE, stage),
+            eq(FIELD_JOB, job)),
         new Document("$set", setDoc),
         new UpdateOptions().upsert(true));
   }
@@ -218,8 +229,8 @@ public class DataStoreAgent {
    * @return list of run documents
    */
   public List<Document> findRuns(String pipeline) {
-    return runs.find(eq("pipeline", pipeline))
-        .sort(Sorts.ascending("runNo"))
+    return runs.find(eq(FIELD_PIPELINE, pipeline))
+        .sort(Sorts.ascending(FIELD_RUN_NO))
         .into(new java.util.ArrayList<>());
   }
 
@@ -231,7 +242,7 @@ public class DataStoreAgent {
    * @return run document or {@code null} when not found
    */
   public Document findRun(String pipeline, int runNo) {
-    return runs.find(and(eq("pipeline", pipeline), eq("runNo", runNo))).first();
+    return runs.find(and(eq(FIELD_PIPELINE, pipeline), eq(FIELD_RUN_NO, runNo))).first();
   }
 
   /**
@@ -243,8 +254,8 @@ public class DataStoreAgent {
    */
   public List<Document> findStages(String pipeline, int runNo) {
     return stages
-        .find(and(eq("pipeline", pipeline), eq("runNo", runNo)))
-        .sort(Sorts.ascending("stage"))
+        .find(and(eq(FIELD_PIPELINE, pipeline), eq(FIELD_RUN_NO, runNo)))
+        .sort(Sorts.ascending(FIELD_STAGE))
         .into(new java.util.ArrayList<>());
   }
 
@@ -258,7 +269,7 @@ public class DataStoreAgent {
    */
   public Document findStage(String pipeline, int runNo, String stage) {
     return stages
-        .find(and(eq("pipeline", pipeline), eq("runNo", runNo), eq("stage", stage)))
+        .find(and(eq(FIELD_PIPELINE, pipeline), eq(FIELD_RUN_NO, runNo), eq(FIELD_STAGE, stage)))
         .first();
   }
 
@@ -271,8 +282,8 @@ public class DataStoreAgent {
    * @return list of job documents
    */
   public List<Document> findJobs(String pipeline, int runNo, String stage) {
-    return jobs.find(and(eq("pipeline", pipeline), eq("runNo", runNo), eq("stage", stage)))
-        .sort(Sorts.ascending("job"))
+    return jobs.find(and(eq(FIELD_PIPELINE, pipeline), eq(FIELD_RUN_NO, runNo), eq(FIELD_STAGE, stage)))
+        .sort(Sorts.ascending(FIELD_JOB))
         .into(new java.util.ArrayList<>());
   }
 
@@ -287,7 +298,11 @@ public class DataStoreAgent {
    */
   public Document findJob(String pipeline, int runNo, String stage, String job) {
     return jobs.find(
-            and(eq("pipeline", pipeline), eq("runNo", runNo), eq("stage", stage), eq("job", job)))
+            and(
+                eq(FIELD_PIPELINE, pipeline),
+                eq(FIELD_RUN_NO, runNo),
+                eq(FIELD_STAGE, stage),
+                eq(FIELD_JOB, job)))
         .first();
   }
 
