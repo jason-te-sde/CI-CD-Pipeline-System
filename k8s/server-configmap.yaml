@@ -5,3 +5,4 @@ metadata:
 data:
   mongo-uri: "mongodb://admin:password@mongo-service:27017"
   mongo-db: "cicd"
+  otel-endpoint: "http://otel-collector-service:4317"
