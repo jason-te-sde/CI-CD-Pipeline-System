@@ -127,7 +127,7 @@ docker --version
 The CLI client is published on GitHub Releases:
 
 - Release page: `https://github.com/CS7580-SEA-SP26/f-team/releases`
-- Current release asset: `https://github.com/CS7580-SEA-SP26/f-team/releases/download/v0.1.4/client-all.jar`
+- Current release asset: `https://github.com/CS7580-SEA-SP26/f-team/releases/download/v0.1.5/client-all.jar`
 
 Download the latest client jar directly with:
 
