@@ -282,7 +282,8 @@ public class DataStoreAgent {
    * @return list of job documents
    */
   public List<Document> findJobs(String pipeline, int runNo, String stage) {
-    return jobs.find(and(eq(FIELD_PIPELINE, pipeline), eq(FIELD_RUN_NO, runNo), eq(FIELD_STAGE, stage)))
+    return jobs
+        .find(and(eq(FIELD_PIPELINE, pipeline), eq(FIELD_RUN_NO, runNo), eq(FIELD_STAGE, stage)))
         .sort(Sorts.ascending(FIELD_JOB))
         .into(new java.util.ArrayList<>());
   }

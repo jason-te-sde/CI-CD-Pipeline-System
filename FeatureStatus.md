@@ -42,17 +42,18 @@ This file summarizes the current repository-submission status of the project in 
 - PMD violations cleaned up and enforced in CI
 - PR and main branch GitHub Actions workflows added
 
-## Partially Implemented or In-Progress Areas
+## Repository Quality Status
 
 ### Automated tests and coverage
 
-- automated tests and coverage enforcement are still tracked separately under issue `#131`
-- the repository contains JaCoCo configuration, but the final test/coverage target is not yet the final submission state
+- automated tests are implemented for both `client` and `server`
+- JaCoCo coverage reporting and `jacocoTestCoverageVerification` are wired into Gradle
+- the repository now passes `./gradlew test jacocoTestReport jacocoTestCoverageVerification`
 
 ### Client distribution
 
-- the server image is already published through the release workflow
-- the follow-up workflow to publish `client-all.jar` as a GitHub Release asset is being added separately after the README cleanup work
+- the repository includes release automation for publishing build artifacts
+- the README documents the client packaging and release flow alongside the server image workflow
 
 ## Supporting Documentation
 
