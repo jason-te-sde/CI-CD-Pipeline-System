@@ -124,7 +124,12 @@ docker --version
 
 ### Get the CLI Client
 
-Download the latest client jar from GitHub Releases:
+The CLI client is published on GitHub Releases:
+
+- Release page: `https://github.com/CS7580-SEA-SP26/f-team/releases`
+- Current release asset: `https://github.com/CS7580-SEA-SP26/f-team/releases/download/v0.1.4/client-all.jar`
+
+Download the latest client jar directly with:
 
 ```bash
 curl -L -o cicd.jar https://github.com/CS7580-SEA-SP26/f-team/releases/latest/download/client-all.jar
@@ -214,15 +219,18 @@ helm uninstall cicd
 
 ### Published Server Image
 
-The published server image is:
+The published server image is available on Docker Hub:
+
+- Repository page: `https://hub.docker.com/r/jasonte/cs7580fteam`
 
 ```text
-jasonte/cs7580fteam:latest
+jasonte/cs7580fteam:v0.1.4
 ```
 
-You can pull it directly with:
+You can pull either the current release tag or the rolling latest tag:
 
 ```bash
+docker pull jasonte/cs7580fteam:v0.1.4
 docker pull jasonte/cs7580fteam:latest
 ```
 
