@@ -3,7 +3,6 @@ name: Main Branch Checks
 on:
   push:
     branches:
-      - dev
       - main
 
 jobs:
