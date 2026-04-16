@@ -12,6 +12,44 @@ It supports:
 
 ---
 
+## High-Level Architecture
+
+```mermaid
+graph TD
+    User(["User"])
+    CLI["CLI Client\n(cicd)"]
+    Server["Server\n:8080"]
+    WorkerManager["WorkerManager\n(thread pool)"]
+    RunWorker["RunWorker"]
+    JobScheduler["JobScheduler\n(topological sort)"]
+    DockerExec["DockerJobExecutor"]
+    K8sExec["KubernetesJobExecutor"]
+    MongoDB[("MongoDB\ncicd database")]
+    OTELCollector["OTEL Collector\n:4317"]
+    Prometheus["Prometheus\n:9090"]
+    Loki["Loki\n:3100"]
+    Tempo["Tempo\n:3200"]
+    Grafana["Grafana\n:3000"]
+
+    User -->|"verify / dryrun / run / report"| CLI
+    CLI -->|"HTTP POST/GET"| Server
+    Server --> WorkerManager
+    WorkerManager --> RunWorker
+    RunWorker --> JobScheduler
+    JobScheduler -->|"local mode"| DockerExec
+    JobScheduler -->|"k8s mode"| K8sExec
+    RunWorker -->|"runs / stages / jobs"| MongoDB
+    RunWorker -->|"traces + logs (OTLP)"| OTELCollector
+    Server -->|"/metrics scrape"| Prometheus
+    OTELCollector -->|"logs"| Loki
+    OTELCollector -->|"traces"| Tempo
+    Prometheus --> Grafana
+    Loki --> Grafana
+    Tempo --> Grafana
+```
+
+---
+
 ## User Guide
 
 ### What Users Need
@@ -21,7 +59,11 @@ There are two supported usage paths:
 - **Local path**: run the platform on your machine with Docker Compose
 - **Kubernetes path**: deploy the platform to a Kubernetes cluster with raw manifests or Helm
 
-Users do **not** need to compile the server from source to use the system, but they do need the CLI client jar from this repository.
+Users do **not** need to compile the server from source to use the system.
+
+For normal usage:
+- deploy the server platform with Docker, raw Kubernetes manifests, or Helm
+- download the CLI client jar from GitHub Releases
 
 ### User Prerequisites
 
@@ -74,18 +116,18 @@ minikube version
 docker --version
 ```
 
-### Build the CLI Client
+### Get the CLI Client
 
-The CLI commands below use the client fat jar:
+Download the latest client jar from GitHub Releases:
 
 ```bash
-./gradlew :client:jar --no-daemon
+curl -L -o cicd.jar https://github.com/CS7580-SEA-SP26/f-team/releases/latest/download/client-all.jar
 ```
 
-The CLI artifact is:
+Create a convenient local command:
 
 ```bash
-client/build/libs/client-all.jar
+alias cicd='java -jar "$PWD/cicd.jar"'
 ```
 
 ### Local Deployment
@@ -194,7 +236,7 @@ Purpose:
 Command:
 
 ```bash
-java -jar client/build/libs/client-all.jar verify .pipelines/success.yaml
+cicd verify .pipelines/success.yaml
 ```
 
 Typical output:
@@ -213,7 +255,7 @@ Purpose:
 Command:
 
 ```bash
-java -jar client/build/libs/client-all.jar dryrun .pipelines/success.yaml
+cicd dryrun .pipelines/success.yaml
 ```
 
 Typical output:
@@ -240,7 +282,7 @@ Purpose:
 Command:
 
 ```bash
-java -jar client/build/libs/client-all.jar run --name success --repo "$(pwd)" --branch "$(git branch --show-current)"
+cicd run --name success --repo "$(pwd)" --branch "$(git branch --show-current)"
 ```
 
 Notes:
@@ -266,7 +308,7 @@ Purpose:
 Pipeline-level report:
 
 ```bash
-java -jar client/build/libs/client-all.jar report --pipeline demo-pipeline
+cicd report --pipeline demo-pipeline
 ```
 
 After running the sample pipeline once, reuse the `Run-No` printed by the `run`
@@ -314,7 +356,7 @@ Behavior:
 Try it with:
 
 ```bash
-java -jar client/build/libs/client-all.jar run --name allow-failure --repo "$(pwd)" --branch "$(git branch --show-current)"
+cicd run --name allow-failure --repo "$(pwd)" --branch "$(git branch --show-current)"
 ```
 
 #### Observability
@@ -514,6 +556,26 @@ erDiagram
     pipeline_runs ||--|| counters : "seq from"
 ```
 
+### Observability Data Flow
+
+```mermaid
+graph LR
+    Server["Server\n(SLF4J + OTEL SDK)"]
+    OTEL["OTEL Collector\n:4317 gRPC"]
+    Prometheus["Prometheus\n(scrapes /metrics)"]
+    Loki["Loki"]
+    Tempo["Tempo"]
+    Grafana["Grafana"]
+
+    Server -->|"traces + logs\nOTLP gRPC"| OTEL
+    Server -->|"metrics\n/metrics endpoint"| Prometheus
+    OTEL -->|"logs"| Loki
+    OTEL -->|"traces"| Tempo
+    Prometheus --> Grafana
+    Loki --> Grafana
+    Tempo --> Grafana
+```
+
 ### Metrics
 
 | Metric | Type | Labels |
@@ -523,6 +585,27 @@ erDiagram
 | `cicd_stage_duration_seconds` | Histogram | pipeline, stage |
 | `cicd_job_duration_seconds` | Histogram | pipeline, stage, job |
 | `cicd_job_runs_total` | Counter | pipeline, stage, job, status |
+
+### Kubernetes Job Execution
+
+```mermaid
+sequenceDiagram
+    participant RW as RunWorker
+    participant K8s as Kubernetes API
+    participant Pod as Job Pod
+
+    RW->>K8s: Create PVC (workspace-run-N)
+    loop For each job
+        RW->>K8s: Create K8s Job (cicd-job-*)
+        K8s->>Pod: Schedule pod with PVC mount
+        Pod-->>Pod: Execute script in /workspace
+        RW->>K8s: Poll job status (every 500ms)
+        K8s-->>RW: Job succeeded / failed
+        RW->>K8s: Capture pod logs
+        RW->>K8s: Delete Job
+    end
+    RW->>K8s: Delete PVC
+```
 
 ### Grafana Dashboards
 
