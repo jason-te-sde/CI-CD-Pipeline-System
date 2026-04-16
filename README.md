@@ -14,9 +14,9 @@ It supports:
 
 ## Submission Docs
 
-- Feature status: [FeatureStatus.md](/Users/terigong/Documents/Northeastern%20University/CS7580/f-team/FeatureStatus.md)
-- Control component API: [dev-docs/api/control-component-api.md](/Users/terigong/Documents/Northeastern%20University/CS7580/f-team/dev-docs/api/control-component-api.md)
-- Datastore design: [dev-docs/design/datastore.md](/Users/terigong/Documents/Northeastern%20University/CS7580/f-team/dev-docs/design/datastore.md)
+- Feature status: [FeatureStatus.md](FeatureStatus.md)
+- Control component API: [dev-docs/api/control-component-api.md](dev-docs/api/control-component-api.md)
+- Datastore design: [dev-docs/design/datastore.md](dev-docs/design/datastore.md)
 
 ## High-Level Architecture
 
@@ -173,7 +173,7 @@ kubectl get deployments
 kubectl get services
 ```
 
-For the full raw Kubernetes walkthrough, see [k8s/README.md](/Users/terigong/Documents/Northeastern%20University/CS7580/f-team/k8s/README.md).
+For the full raw Kubernetes walkthrough, see [k8s/README.md](k8s/README.md).
 
 #### Helm
 

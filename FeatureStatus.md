@@ -56,6 +56,6 @@ This file summarizes the current repository-submission status of the project in 
 
 ## Supporting Documentation
 
-- API documentation: [dev-docs/api/control-component-api.md](/Users/terigong/Documents/Northeastern%20University/CS7580/f-team/dev-docs/api/control-component-api.md)
-- Datastore documentation: [dev-docs/design/datastore.md](/Users/terigong/Documents/Northeastern%20University/CS7580/f-team/dev-docs/design/datastore.md)
-- Main usage guide: [README.md](/Users/terigong/Documents/Northeastern%20University/CS7580/f-team/README.md)
+- API documentation: [dev-docs/api/control-component-api.md](dev-docs/api/control-component-api.md)
+- Datastore documentation: [dev-docs/design/datastore.md](dev-docs/design/datastore.md)
+- Main usage guide: [README.md](README.md)
