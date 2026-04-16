@@ -64,6 +64,13 @@ spec:
                 configMapKeyRef:
                   name: server-configmap
                   key: mongo-db
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: server-configmap
+                  key: otel-endpoint
+            - name: OTEL_SERVICE_NAME
+              value: "cicd-server"
 ---
 apiVersion: v1
 kind: Service
