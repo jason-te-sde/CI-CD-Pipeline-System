@@ -89,6 +89,8 @@ test {
     finalizedBy jacocoTestReport // report is always generated after tests run
 }
 
+jacocoTestReport.outputs.upToDateWhen { false }
+
 jacocoTestReport {
     dependsOn test // tests are required to run before generating the report
 
@@ -98,6 +100,18 @@ jacocoTestReport {
         html.outputLocation = layout.buildDirectory.dir('jacocoHtml')
     }
 } 
+
+jacocoTestCoverageVerification {
+    dependsOn test
+
+    violationRules {
+        rule {
+            limit {
+                minimum = 0.70
+            }
+        }
+    }
+}
 
 // Apply a specific Java toolchain to ease working on different environments.
 java {

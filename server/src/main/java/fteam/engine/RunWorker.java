@@ -143,121 +143,124 @@ public class RunWorker extends Worker {
       boolean pipelineFailed = false;
 
       try {
-      List<String> stages = cfg.getStagesInOrder();
-      addMessage("Total stages: " + stages.size());
-      addMessage("Total jobs: " + totalJobs);
-      addMessage("");
+        List<String> stages = cfg.getStagesInOrder();
+        addMessage("Total stages: " + stages.size());
+        addMessage("Total jobs: " + totalJobs);
+        addMessage("");
 
-      for (String stageName : stages) {
-        List<Job> stageJobs =
-            cfg.getJobs().stream()
-                .filter(j -> j.getStage().equals(stageName))
-                .collect(Collectors.toList());
+        for (String stageName : stages) {
+          List<Job> stageJobs =
+              cfg.getJobs().stream()
+                  .filter(j -> j.getStage().equals(stageName))
+                  .collect(Collectors.toList());
 
-        if (stageJobs.isEmpty()) {
-          addMessage("Skipping empty stage: " + stageName);
-          continue;
-        }
-
-        for (Job job : stageJobs) {
-          job.setPipelineName(pipeline);
-        }
-
-        OffsetDateTime stageStart = OffsetDateTime.now();
-        ds.startStage(pipeline, runNoNum, stageName, stageStart);
-
-        addMessage("Executing stage: " + stageName + " (" + stageJobs.size() + " jobs)");
-
-        boolean stageSuccess = false;
-        OffsetDateTime stageEnd;
-
-        try {
-          stageSuccess = scheduler.executeStage(stageName, stageJobs);
-        } finally {
-          stageEnd = OffsetDateTime.now();
-
-          boolean hasBlockingFailure = false;
+          if (stageJobs.isEmpty()) {
+            addMessage("Skipping empty stage: " + stageName);
+            continue;
+          }
 
           for (Job job : stageJobs) {
-            String jobStatus = job.isSuccess() ? STATUS_SUCCESS : STATUS_FAILED;
+            job.setPipelineName(pipeline);
+          }
 
-            if (job.isSuccess()) {
-              successCount++;
-            } else if (job.isFailed()) {
-              failedCount++;
+          OffsetDateTime stageStart = OffsetDateTime.now();
+          ds.startStage(pipeline, runNoNum, stageName, stageStart);
 
-              if (job.isFailureAllowed()) {
-                allowedFailureCount++;
-                addMessage("WARNING: Job `" + job.getName() + "` failed but is allowed to fail.");
-              } else {
-                hasBlockingFailure = true;
+          addMessage("Executing stage: " + stageName + " (" + stageJobs.size() + " jobs)");
+
+          boolean stageSuccess = false;
+          OffsetDateTime stageEnd;
+
+          try {
+            stageSuccess = scheduler.executeStage(stageName, stageJobs);
+          } finally {
+            stageEnd = OffsetDateTime.now();
+
+            boolean hasBlockingFailure = false;
+
+            for (Job job : stageJobs) {
+              String jobStatus = job.isSuccess() ? STATUS_SUCCESS : STATUS_FAILED;
+
+              if (job.isSuccess()) {
+                successCount++;
+              } else if (job.isFailed()) {
+                failedCount++;
+
+                if (job.isFailureAllowed()) {
+                  allowedFailureCount++;
+                  addMessage(
+                      "WARNING: Job `" + job.getName() + "` failed but is allowed to fail.");
+                } else {
+                  hasBlockingFailure = true;
+                }
               }
+
+              OffsetDateTime jobStart = null;
+              OffsetDateTime jobEnd = null;
+              try {
+                jobStart = job.getStartTime();
+                jobEnd = job.getEndTime();
+              } catch (RuntimeException ignore) {
+                logger.debug("Failed to read job timestamps for {}", job.getName(), ignore);
+              }
+
+              ds.upsertJob(
+                  pipeline,
+                  runNoNum,
+                  stageName,
+                  job.getName(),
+                  jobStart,
+                  jobEnd,
+                  jobStatus,
+                  job.getErrorMessage(),
+                  job.isFailureAllowed());
             }
 
-            OffsetDateTime jobStart = null;
-            OffsetDateTime jobEnd = null;
-            try {
-              jobStart = job.getStartTime();
-              jobEnd = job.getEndTime();
-            } catch (RuntimeException ignore) {
-              logger.debug("Failed to read job timestamps for {}", job.getName(), ignore);
-            }
+            stageSuccess = !hasBlockingFailure;
 
-            ds.upsertJob(
+            ds.finishStage(
                 pipeline,
                 runNoNum,
                 stageName,
-                job.getName(),
-                jobStart,
-                jobEnd,
-                jobStatus,
-                job.getErrorMessage(),
-                job.isFailureAllowed());
+                stageEnd,
+                stageSuccess ? STATUS_SUCCESS : STATUS_FAILED);
+
+            double stageDurationSec =
+                Duration.between(stageStart, stageEnd).toMillis() / 1000.0;
+            MetricsRegistry.getInstance()
+                .recordStageDuration(pipeline, stageName, stageDurationSec);
+
+            MDC.put("stage", stageName);
+            MDC.put("duration_sec", String.format("%.3f", stageDurationSec));
+            MDC.put("status", stageSuccess ? STATUS_SUCCESS : STATUS_FAILED);
+            logger.info(
+                "Stage {} finished: {}",
+                stageName,
+                stageSuccess ? STATUS_SUCCESS : STATUS_FAILED);
+            MDC.remove("stage");
+            MDC.remove("duration_sec");
+            MDC.remove("status");
           }
 
-          stageSuccess = !hasBlockingFailure;
+          addMessage("");
 
-          ds.finishStage(
-              pipeline,
-              runNoNum,
-              stageName,
-              stageEnd,
-              stageSuccess ? STATUS_SUCCESS : STATUS_FAILED);
-
-          double stageDurationSec = Duration.between(stageStart, stageEnd).toMillis() / 1000.0;
-          MetricsRegistry.getInstance().recordStageDuration(pipeline, stageName, stageDurationSec);
-
-          MDC.put("stage", stageName);
-          MDC.put("duration_sec", String.format("%.3f", stageDurationSec));
-          MDC.put("status", stageSuccess ? STATUS_SUCCESS : STATUS_FAILED);
-          logger.info(
-              "Stage {} finished: {}",
-              stageName,
-              stageSuccess ? STATUS_SUCCESS : STATUS_FAILED);
-          MDC.remove("stage");
-          MDC.remove("duration_sec");
-          MDC.remove("status");
+          if (!stageSuccess) {
+            addMessage("✗ Stage " + stageName + " FAILED");
+            addMessage("Stopping pipeline execution (fail-fast mode)");
+            pipelineFailed = true;
+            break;
+          }
         }
 
-        addMessage("");
-
-        if (!stageSuccess) {
-          addMessage("✗ Stage " + stageName + " FAILED");
-          addMessage("Stopping pipeline execution (fail-fast mode)");
-          pipelineFailed = true;
-          break;
+        if (!pipelineFailed) {
+          addMessage(SEPARATOR);
+          addMessage("✓ Pipeline Completed Successfully");
+          addMessage(SEPARATOR);
+        } else {
+          addMessage(SEPARATOR);
+          addMessage("✗ Pipeline FAILED");
+          addMessage(SEPARATOR);
         }
-      }
-
-      if (!pipelineFailed) {
-        addMessage(SEPARATOR);
-        addMessage("✓ Pipeline Completed Successfully");
-        addMessage(SEPARATOR);
-      } else {
-        addMessage(SEPARATOR);
-        addMessage("✗ Pipeline FAILED");
-        addMessage(SEPARATOR);
-      }
 
       } catch (Exception e) {
         addMessage("ERROR: Pipeline execution failed with exception");

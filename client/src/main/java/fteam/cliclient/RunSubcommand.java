@@ -15,7 +15,9 @@ public class RunSubcommand implements Callable<Integer> {
 
   @Option(
       names = {"--name"},
-      description = "Name of a pipeline file under the .pipelines/ directory, without the .yaml suffix.",
+      description =
+          "Name of a pipeline file under the .pipelines/ directory,"
+              + " without the .yaml suffix.",
       defaultValue = "",
       paramLabel = "NAME")
   String name;

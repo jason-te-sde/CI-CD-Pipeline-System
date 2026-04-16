@@ -12,7 +12,9 @@ import picocli.CommandLine.Option;
  */
 @Command(
     name = "cicd",
-    description = "Command-line client for validating, previewing, running, and reporting CI/CD pipelines.",
+    description =
+        "Command-line client for validating, previewing, running,"
+            + " and reporting CI/CD pipelines.",
     version = "0.1.0",
     subcommands = {
       VerifySubcommand.class,
