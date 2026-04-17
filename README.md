@@ -135,6 +135,8 @@ Download the latest client jar directly with:
 curl -L -o cicd.jar https://github.com/CS7580-SEA-SP26/f-team/releases/latest/download/client-all.jar
 ```
 
+Or you can download the latest client jar directly from https://github.com/CS7580-SEA-SP26/f-team/releases/latest/download/client-all.jar and save it as `cicd.jar`
+
 Create a convenient local command:
 
 ```bash
@@ -190,6 +192,17 @@ helm template cicd helm/cicd-chart
 
 The chart is intended to deploy the same full system as the raw `k8s/` manifests.
 
+
+Important: do not mix the raw k8s/ deployment and the Helm deployment in the same namespace.
+If you previously deployed with:
+```bash
+kubectl apply -f k8s/
+```
+clean up those resources first before installing Helm:
+```bash
+kubectl delete -f k8s/ || true
+helm uninstall cicd || true
+```
 If you want to use Helm as the primary Kubernetes deployment path, make sure:
 - your cluster is running first
 - the target namespace does not already contain an old `cicd` release
