@@ -525,6 +525,21 @@ kubectl delete -f k8s/
 helm uninstall cicd
 ```
 
+## Validation Scripts
+
+Repeatable validation helpers for high-risk submission flows are available in `scripts/`.
+
+Recommended pre-submission checks:
+
+```bash
+chmod +x scripts/*.sh
+./scripts/validate-local.sh
+./scripts/validate-cli.sh
+./scripts/validate-docker.sh
+./scripts/validate-k8s.sh
+./scripts/validate-helm.sh
+```
+
 ---
 
 ## Example Pipelines
