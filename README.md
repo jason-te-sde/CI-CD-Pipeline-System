@@ -1,208 +1,659 @@
 # CI/CD Pipeline System
 
-This repository contains a CI/CD pipeline system developed as part of the CS7580 DevOps course project.  
-The system supports pipeline validation, execution, and reporting through a command-line interface.
+A CI/CD pipeline system developed for the CS7580 DevOps course project.
 
-This release represents the **Sprint 5 Beta Release**, which allows users to run pipelines locally and evaluate the system functionality.
-
----
-
-# System Overview
-
-The CI/CD system consists of the following components:
-
-- **CLI (`cicd`)** – command-line interface used by users
-- **Pipeline Engine** – validates and executes pipeline configurations
-- **Database (MongoDB)** – stores pipeline run metadata and reports
-- **Example pipelines** – provided for testing the system behavior
+It supports:
+- pipeline validation
+- dry-run planning
+- pipeline execution
+- execution reporting
+- observability with Prometheus, Loki, Tempo, and Grafana
+- deployment with raw Kubernetes manifests and Helm
 
 ---
 
-# Installation
+## Submission Docs
 
-## For Developers
+- Feature status: [FeatureStatus.md](FeatureStatus.md)
+- Control component API: [dev-docs/api/control-component-api.md](dev-docs/api/control-component-api.md)
+- Datastore design: [dev-docs/design/datastore.md](dev-docs/design/datastore.md)
 
-Developers who want to build the project from source can run:
+## High-Level Architecture
 
-```bash
-git clone https://github.com/CS7580-SEA-SP26/f-team.git
-cd f-team
+```mermaid
+graph TD
+    User(["User"])
+    CLI["CLI Client\n(cicd)"]
+    Server["Server\n:8080"]
+    WorkerManager["WorkerManager\n(thread pool)"]
+    RunWorker["RunWorker"]
+    JobScheduler["JobScheduler\n(topological sort)"]
+    DockerExec["DockerJobExecutor"]
+    K8sExec["KubernetesJobExecutor"]
+    MongoDB[("MongoDB\ncicd database")]
+    OTELCollector["OTEL Collector\n:4317"]
+    Prometheus["Prometheus\n:9090"]
+    Loki["Loki\n:3100"]
+    Tempo["Tempo\n:3200"]
+    Grafana["Grafana\n:3000"]
 
-./gradlew :client:jar 
-```
-After building, the CLI can be executed using:
-```bash
-./cicd <command>
-```
-## For Non-Developers
-Non-developers only need to clone the repository and start the system components.
-```bash
-git clone https://github.com/CS7580-SEA-SP26/f-team.git
-cd f-team
-chmod +x cicd
-chmod +x start-system.sh
-```
-Start required services:
-```bash
-./start-system.sh
-```
-This script starts all required system components including MongoDB.
-## Starting the System
-Start system dependencies:
-```bash
-./cicd
-```
-Verify that MongoDB is running:
-```bash
-docker ps
-```
-You should see a container similar to:
-```bash
-mongo
-```
-## Verifying Installation
-To verify that the system is working correctly, run:
-```bash
-./cicd verify .pipeline/<filename>.yaml
-```
-## Running a yaml file
-To run a specific yaml file:
-```bash
-./cicd run --name <filename> --branch <branchname>  
-```
-## Report running history
-To report a pipeline running history:
-```bash
-./cicd report --pipeline <pipelinename> 
-```
-With run number:
-```bash
-./cicd report --pipeline <pipelinename> --run <run number> 
-```
-With specific stage:
-```bash
-./cicd report --pipeline <pipelinename> --run <run number> --stage <stage number>
-```
-With specific job:
-```bash
-./cicd report --pipeline <pipelinename> --run <run number> --stage <stage number> --job <job name>
-```
-## Usage Guide (For Evaluators)
-
-This section provides step-by-step instructions to validate and run the CI/CD system, including demonstrating both blocking failures and allowed failures.
-
----
-
-### 1. Validate a Pipeline
-
-Use the following command to validate a YAML pipeline configuration:
-
-```bash
-./cicd verify --file <pipeline.yaml>
-```
-
-Example:
-
-```bash
-./cicd verify --file .pipeline/allowed-failure.yaml
+    User -->|"verify / dryrun / run / report"| CLI
+    CLI -->|"HTTP POST/GET"| Server
+    Server --> WorkerManager
+    WorkerManager --> RunWorker
+    RunWorker --> JobScheduler
+    JobScheduler -->|"local mode"| DockerExec
+    JobScheduler -->|"k8s mode"| K8sExec
+    RunWorker -->|"runs / stages / jobs"| MongoDB
+    RunWorker -->|"traces + logs (OTLP)"| OTELCollector
+    Server -->|"/metrics scrape"| Prometheus
+    OTELCollector -->|"logs"| Loki
+    OTELCollector -->|"traces"| Tempo
+    Prometheus --> Grafana
+    Loki --> Grafana
+    Tempo --> Grafana
 ```
 
 ---
 
-### 2. Run a Pipeline
+## User Guide
 
-Run a pipeline using:
+### What Users Need
+
+There are two supported usage paths:
+
+- **Local path**: run the platform on your machine with Docker Compose
+- **Kubernetes path**: deploy the platform to a Kubernetes cluster with raw manifests or Helm
+
+Users do **not** need to compile the server from source to use the system.
+
+For normal usage:
+- deploy the server platform with Docker, raw Kubernetes manifests, or Helm
+- download the CLI client jar from GitHub Releases
+
+### User Prerequisites
+
+#### Local Path
+
+Install:
+- Java 21
+- Docker Desktop or Docker Engine with Docker Compose
+- Git
+
+Example macOS install commands:
 
 ```bash
-./cicd run --name <pipeline-name> --branch <branch-name>
+brew install openjdk@21 git
+brew install --cask docker
 ```
 
-Example:
+Environment checks:
 
 ```bash
-./cicd run --name sprint6-allowed-failure-demo --branch dev
+java -version
+docker --version
+docker compose version
+git --version
 ```
 
----
+#### Kubernetes Path
 
-### 3. Demonstrate Failure Behavior
+Install:
+- Java 21
+- Docker
+- `kubectl`
+- Helm
+- a Kubernetes cluster such as minikube
 
-#### Blocking Failure (failures: false or not specified)
+Example macOS install commands:
 
-* If a job fails, the stage and pipeline will fail.
-* Execution will stop immediately (fail-fast).
+```bash
+brew install openjdk@21 kubectl helm minikube git
+brew install --cask docker
+```
 
-#### Allowed Failure (failures: true)
+Environment checks:
 
-* A job can fail without affecting the stage or pipeline status.
-* The pipeline will continue executing remaining jobs and stages.
+```bash
+java -version
+kubectl version --client
+helm version
+minikube version
+docker --version
+```
 
-Example (from demo pipeline):
+### Get the CLI Client
+
+The CLI client is published on GitHub Releases:
+
+- Release page: `https://github.com/CS7580-SEA-SP26/f-team/releases`
+- Current release asset: `https://github.com/CS7580-SEA-SP26/f-team/releases/download/v0.1.5/client-all.jar`
+
+Download the latest client jar directly with:
+
+```bash
+curl -L -o cicd.jar https://github.com/CS7580-SEA-SP26/f-team/releases/latest/download/client-all.jar
+```
+
+Or you can download the latest client jar directly from https://github.com/CS7580-SEA-SP26/f-team/releases/latest/download/client-all.jar and save it as `cicd.jar`
+
+Create a convenient local command:
+
+```bash
+alias cicd='java -jar "$PWD/cicd.jar"'
+```
+
+### Local Deployment
+
+Start the local platform:
+
+```bash
+docker compose up --build -d
+```
+
+Services:
+- Server: `http://localhost:8080`
+- Grafana: `http://localhost:3000`
+- Grafana login: `admin / admin`
+
+Validate the compose file itself:
+
+```bash
+docker compose config
+```
+
+### Kubernetes Deployment
+
+#### Raw Kubernetes Manifests
+
+Start your cluster first, for example:
+
+```bash
+minikube start
+```
+
+Then deploy:
+
+```bash
+kubectl apply -f k8s/
+kubectl get deployments
+kubectl get services
+```
+
+For the full raw Kubernetes walkthrough, see [k8s/README.md](k8s/README.md).
+
+#### Helm
+
+Validate the chart locally:
+
+```bash
+helm template cicd helm/cicd-chart
+```
+
+The chart is intended to deploy the same full system as the raw `k8s/` manifests.
+
+
+Important: do not mix the raw k8s/ deployment and the Helm deployment in the same namespace.
+If you previously deployed with:
+```bash
+kubectl apply -f k8s/
+```
+clean up those resources first before installing Helm:
+```bash
+kubectl delete -f k8s/ || true
+helm uninstall cicd || true
+```
+If you want to use Helm as the primary Kubernetes deployment path, make sure:
+- your cluster is running first
+- the target namespace does not already contain an old `cicd` release
+
+One local example is:
+
+```bash
+minikube start
+helm uninstall cicd || true
+helm install cicd helm/cicd-chart/
+kubectl get deployments
+kubectl get services
+```
+
+Expose the server and Grafana locally with:
+
+```bash
+kubectl port-forward svc/cicd-cicd-server-service 8080:8080
+kubectl port-forward svc/cicd-grafana-service 3000:3000
+```
+
+Cleanup:
+
+```bash
+helm uninstall cicd
+```
+
+### Published Server Image
+
+The published server image is available on Docker Hub:
+
+- Repository page: `https://hub.docker.com/r/jasonte/cs7580fteam`
+
+```text
+jasonte/cs7580fteam:v0.1.4
+```
+
+You can pull either the current release tag or the rolling latest tag:
+
+```bash
+docker pull jasonte/cs7580fteam:v0.1.4
+docker pull jasonte/cs7580fteam:latest
+```
+
+### CLI Usage
+
+If your server is not at the default URL, set:
+
+```bash
+export CICD_SERVER_URL=http://localhost:8080
+```
+
+#### `verify`
+
+Purpose:
+- validate a pipeline YAML file
+
+Command:
+
+```bash
+cicd verify .pipelines/success.yaml
+```
+
+Typical output:
+
+```yaml
+verify:
+  valid: true
+  messages:
+```
+
+#### `dryrun`
+
+Purpose:
+- preview execution order without running jobs
+
+Command:
+
+```bash
+cicd dryrun .pipelines/success.yaml
+```
+
+Typical output:
+
+```yaml
+dryrun:
+  valid: true
+  plan:
+    - stage: build
+      job: compile
+    - stage: test
+      job: unit-test
+    - stage: test
+      job: integration-test
+    - stage: deploy
+      job: deploy-prod
+```
+
+#### `run`
+
+Purpose:
+- execute a pipeline against a Git repository
+
+Command:
+
+```bash
+cicd run --name success --repo "$(pwd)" --branch "$(git branch --show-current)"
+```
+
+Notes:
+- `--name success` resolves to `.pipelines/success.yaml`
+- `--repo` must point to a real Git repository
+- `--branch` should be explicit for local development; if omitted, the client defaults to `main`
+
+Typical output:
+
+```yaml
+run:
+  valid: true
+  messages:
+    - Run-No: 1
+    - ✓ Pipeline Completed Successfully
+```
+
+#### `report`
+
+Purpose:
+- inspect stored execution history
+
+Pipeline-level report:
+
+```bash
+cicd report --pipeline demo-pipeline
+```
+
+After running the sample pipeline once, reuse the `Run-No` printed by the `run`
+command for narrower queries:
+
+- run-level query: `report --pipeline demo-pipeline --run <run-no>`
+- stage-level query: `report --pipeline demo-pipeline --run <run-no> --stage test`
+- job-level query: `report --pipeline demo-pipeline --run <run-no> --stage test --job unit-test`
+
+Typical output shape:
+
+```yaml
+pipeline: demo-pipeline
+runs:
+  - run-no: 1
+    status: success
+    stages:
+      - stage: test
+        jobs:
+          - job: unit-test
+            status: success
+```
+
+### Feature Usage
+
+#### Allow Failure
+
+Use `failures: true` on a non-blocking job:
 
 ```yaml
 coverage-report:
   stage: test
+  image: alpine:3.21
+  needs:
+    - unit-test
   script:
-    - echo "Generating coverage report..."
     - exit 1
   failures: true
 ```
 
-Expected behavior:
+Behavior:
+- the job is recorded as failed
+- the pipeline continues instead of stopping
 
-* `coverage-report` → failed
-* `test` stage → success
-* pipeline → success
+Try it with:
+
+```bash
+cicd run --name allow-failure --repo "$(pwd)" --branch "$(git branch --show-current)"
+```
+
+#### Observability
+
+Observability is available in both Docker Compose and Kubernetes deployments.
+
+Main endpoints:
+- Grafana: `http://localhost:3000`
+- Prometheus: `http://localhost:9090`
+- Loki: `http://localhost:3100`
+- Tempo: `http://localhost:3200`
+
+What to look for:
+- metrics for pipeline, stage, and job counts/durations
+- logs from server and job execution
+- traces for pipeline runs
+
+#### Kubernetes + Helm
+
+Both deployment paths are supported:
+- raw manifests with `kubectl apply -f k8s/`
+- Helm with `helm install cicd helm/cicd-chart/`
+
+Use raw manifests when you want explicit static resources.
+Use Helm when you want a packaged deployment path.
+
+### Cleanup
+
+#### Local Docker Compose
+
+```bash
+docker compose down
+```
+
+#### Raw Kubernetes
+
+```bash
+kubectl delete -f k8s/
+```
+
+#### Helm
+
+```bash
+helm uninstall cicd
+```
+
+#### Local Port Forwarding
+
+Stop any `kubectl port-forward` process with `Ctrl+C`, or kill the background process manually.
 
 ---
 
-### 4. Generate Reports
+## Developer Guide
 
-#### View all runs of a pipeline
+### Developer Prerequisites
+
+Install:
+- Java 21
+- Git
+- Docker with Docker Compose
+- `kubectl`
+- Helm
+- minikube or another local Kubernetes cluster
+
+Example macOS install commands:
 
 ```bash
-./cicd report --pipeline <pipeline-name>
+brew install openjdk@21 git kubectl helm minikube
+brew install --cask docker
 ```
 
-#### View a specific run
+### Build From Source
 
 ```bash
-./cicd report --pipeline <pipeline-name> --run <run-no>
+./gradlew :client:jar --no-daemon
+./gradlew :server:jar --no-daemon
+./gradlew clean build --no-daemon
+./gradlew javadoc --no-daemon
 ```
 
-#### View jobs in a stage (recommended for Sprint 6)
+### Run the Server Locally for Development
+
+For local development, running the server on the host is the most reliable way to support:
+- `run --repo "$(pwd)"`
+- local Git branch execution
+- CLI testing against your current checkout
+
+Start a MongoDB instance first and make sure it is reachable at `mongodb://127.0.0.1:27017`.
+
+Then start the server on the host:
 
 ```bash
-./cicd report --pipeline <pipeline-name> --run <run-no> --stage <stage-name>
+OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:65535 \
+MONGO_URI=mongodb://127.0.0.1:27017 \
+MONGO_DB=cicd \
+java -jar server/build/libs/server-all.jar
 ```
 
-Example:
+In another terminal, run the client:
 
 ```bash
-./cicd report --pipeline sprint6-allowed-failure-demo --run 1 --stage test
+java -jar client/build/libs/client-all.jar verify .pipelines/success.yaml
+java -jar client/build/libs/client-all.jar dryrun .pipelines/success.yaml
+java -jar client/build/libs/client-all.jar run --name success --repo "$(pwd)" --branch "$(git branch --show-current)"
+java -jar client/build/libs/client-all.jar report --pipeline demo-pipeline
+```
+
+### Developer Validation Commands
+
+These repository-level commands have been validated against the current repository state:
+
+```bash
+./gradlew :client:jar --no-daemon
+./gradlew clean build --no-daemon
+./gradlew javadoc --no-daemon
+java -jar client/build/libs/client-all.jar --help
+java -jar client/build/libs/client-all.jar verify .pipelines/success.yaml
+java -jar client/build/libs/client-all.jar dryrun .pipelines/success.yaml
+docker compose config
+helm template cicd helm/cicd-chart
+```
+
+The `run` and `report` commands have also been validated when the server is started locally on the host with a reachable MongoDB instance.
+
+### Developer Cleanup
+
+Stop the locally started server with `Ctrl+C`.
+
+If you started Docker Compose resources during development, stop them with:
+
+```bash
+docker compose down
+```
+
+If you started raw Kubernetes or Helm resources during development, use:
+
+```bash
+kubectl delete -f k8s/
+helm uninstall cicd
+```
+
+## Validation Scripts
+
+Repeatable validation helpers for high-risk submission flows are available in `scripts/`.
+
+Recommended pre-submission checks:
+
+```bash
+chmod +x scripts/*.sh
+./scripts/validate-local.sh
+./scripts/validate-cli.sh
+./scripts/validate-docker.sh
+./scripts/validate-k8s.sh
+./scripts/validate-helm.sh
 ```
 
 ---
 
-### 5. Understanding Report Output
+## Example Pipelines
 
-Each job includes a `failures` field:
+| File | Pipeline Name | Description |
+|---|---|---|
+| `.pipelines/success.yaml` | `demo-pipeline` | Clean 3-stage success |
+| `.pipelines/allow-failure.yaml` | `sprint6-allowed-failure-demo` | Has an allowed-failure job |
+| `.pipelines/block-failure.yaml` | `sprint6-blocking-failure-demo` | Has a blocking failure job |
+| `.pipelines/test-parallel.yaml` | `test-parallel` | Parallel job execution |
+| `.pipelines/normal.yaml` | `default` | Minimal single-job pipeline |
 
-* `failures: true` → job failure is allowed (does not affect stage/pipeline)
-* `failures: false` → job failure will fail the stage/pipeline
+## Architecture
 
-Example:
+### MongoDB Schema
 
-```yaml
-- name: coverage-report
-  status: failed
-  failures: true
+```mermaid
+erDiagram
+    pipeline_runs {
+        string pipeline
+        int runNo
+        string status
+        date startTime
+        date endTime
+        string gitRepo
+        string gitBranch
+        string gitHash
+        string traceId
+    }
+    stage_runs {
+        string pipeline
+        int runNo
+        string stage
+        string status
+        date startTime
+        date endTime
+    }
+    job_runs {
+        string pipeline
+        int runNo
+        string stage
+        string job
+        string status
+        date startTime
+        date endTime
+        string errorMessage
+        boolean failures
+    }
+    counters {
+        string id
+        int seq
+    }
+
+    pipeline_runs ||--o{ stage_runs : "has"
+    stage_runs ||--o{ job_runs : "has"
+    pipeline_runs ||--|| counters : "seq from"
 ```
 
----
+### Observability Data Flow
 
-### Notes
+```mermaid
+graph LR
+    Server["Server\n(SLF4J + OTEL SDK)"]
+    OTEL["OTEL Collector\n:4317 gRPC"]
+    Prometheus["Prometheus\n(scrapes /metrics)"]
+    Loki["Loki"]
+    Tempo["Tempo"]
+    Grafana["Grafana"]
 
-* If `failures` is not specified in YAML, it defaults to `false`
-* Reports always include the `failures` field for all jobs
-* MongoDB must be running locally (default: mongodb://localhost:27017)
+    Server -->|"traces + logs\nOTLP gRPC"| OTEL
+    Server -->|"metrics\n/metrics endpoint"| Prometheus
+    OTEL -->|"logs"| Loki
+    OTEL -->|"traces"| Tempo
+    Prometheus --> Grafana
+    Loki --> Grafana
+    Tempo --> Grafana
+```
+
+### Metrics
+
+| Metric | Type | Labels |
+|---|---|---|
+| `cicd_pipeline_runs_total` | Counter | pipeline, status |
+| `cicd_pipeline_duration_seconds` | Histogram | pipeline |
+| `cicd_stage_duration_seconds` | Histogram | pipeline, stage |
+| `cicd_job_duration_seconds` | Histogram | pipeline, stage, job |
+| `cicd_job_runs_total` | Counter | pipeline, stage, job, status |
+
+### Kubernetes Job Execution
+
+```mermaid
+sequenceDiagram
+    participant RW as RunWorker
+    participant K8s as Kubernetes API
+    participant Pod as Job Pod
+
+    RW->>K8s: Create PVC (workspace-run-N)
+    loop For each job
+        RW->>K8s: Create K8s Job (cicd-job-*)
+        K8s->>Pod: Schedule pod with PVC mount
+        Pod-->>Pod: Execute script in /workspace
+        RW->>K8s: Poll job status (every 500ms)
+        K8s-->>RW: Job succeeded / failed
+        RW->>K8s: Capture pod logs
+        RW->>K8s: Delete Job
+    end
+    RW->>K8s: Delete PVC
+```
+
+### Grafana Dashboards
+
+| Dashboard | Description |
+|---|---|
+| Pipeline Overview | Run counts by status, duration trends, recent runs |
+| Stage/Job Breakdown | Per-stage and per-job durations |
+| Logs Viewer | Filterable structured logs from services and job containers |
+| Trace Explorer | Full span hierarchy for a specific pipeline run |

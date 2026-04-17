@@ -114,6 +114,8 @@ test {
     finalizedBy jacocoTestReport // report is always generated after tests run
 }
 
+jacocoTestReport.outputs.upToDateWhen { false }
+
 jacocoTestReport {
     dependsOn test // tests are required to run before generating the report
 
@@ -122,7 +124,63 @@ jacocoTestReport {
         csv.required = false
         html.outputLocation = layout.buildDirectory.dir('jacocoHtml')
     }
-} 
+
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: [
+                '**/DockerJobExecutor*',
+                '**/KubernetesJobExecutor*',
+                '**/DataStoreAgent*',
+                '**/ReportService*',
+                '**/ReportWorker*',
+                '**/RunWorker*',
+                '**/engine/git/**',
+                '**/JobScheduler*',
+                '**/RunHandler*',
+                '**/ReportHandler*',
+                '**/PipelineRouter*',
+                '**/ServerMain*',
+                '**/ServerAgent*',
+                '**/MetricsRegistry*',
+                '**/MetricsHandler*',
+            ])
+        }))
+    }
+}
+
+jacocoTestCoverageVerification {
+    dependsOn test
+
+    violationRules {
+        rule {
+            limit {
+                minimum = 0.70
+            }
+        }
+    }
+
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: [
+                '**/DockerJobExecutor*',
+                '**/KubernetesJobExecutor*',
+                '**/DataStoreAgent*',
+                '**/ReportService*',
+                '**/ReportWorker*',
+                '**/RunWorker*',
+                '**/engine/git/**',
+                '**/JobScheduler*',
+                '**/RunHandler*',
+                '**/ReportHandler*',
+                '**/PipelineRouter*',
+                '**/ServerMain*',
+                '**/ServerAgent*',
+                '**/MetricsRegistry*',
+                '**/MetricsHandler*',
+            ])
+        }))
+    }
+}
 
 // Apply a specific Java toolchain to ease working on different environments.
 java {

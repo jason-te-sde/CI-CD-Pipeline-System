@@ -495,7 +495,7 @@ Issues #111, #112, #113, #114 have **no dependencies on each other** and can be 
 ### End-to-End Smoke Test
 
 1. `docker-compose up -d`
-2. `./cicd run --name test --branch main --file .pipeline/allow-failure.yaml`
+2. `./cicd run --name test --branch main --file .pipelines/allow-failure.yaml`
 3. Verify in Grafana:
    - Pipeline Overview dashboard shows the run
    - Stage & Job Breakdown shows per-stage/job timing

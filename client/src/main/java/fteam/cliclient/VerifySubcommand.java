@@ -1,4 +1,4 @@
-package fteam.cli_client;
+package fteam.cliclient;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -6,32 +6,40 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
-
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Parameters;
 
+/** CLI subcommand that validates one pipeline file or every YAML file inside a directory. */
 @Command(
     name = "verify",
-    description = "Verify if a given cicd configuration file is valid"
-)
+    description = "Validate one pipeline file or every YAML pipeline file in a directory.",
+    mixinStandardHelpOptions = true)
 public class VerifySubcommand implements Callable<Integer> {
 
   @Parameters(
       index = "0",
-      description = "Relative path to configuration file or directory",
+      description = "Path to a pipeline configuration file or a directory containing YAML files.",
       defaultValue = "",
-      paramLabel = "FILE"
-  )
+      paramLabel = "FILE")
   String filePath;
 
+  /** Creates the verify CLI subcommand. */
+  public VerifySubcommand() {}
+
+  /**
+   * Validates the requested file or directory and prints the validation results.
+   *
+   * @return exit code {@code 0} on success or {@code 1} when the path is invalid
+   */
   @Override
   public Integer call() {
     List<String> results = new ArrayList<>();
 
     if (filePath.isEmpty()) {
       System.out.println(
-          "Warning: No configuration file or folder given, using default value \".pipeline/pipeline.yaml\".");
-      filePath = ".pipeline/pipeline.yaml";
+          "Warning: No configuration file or directory was provided, "
+              + "using default value \".pipelines/default.yaml\".");
+      filePath = ".pipelines/default.yaml";
     }
 
     Path path = Path.of(filePath).toAbsolutePath().normalize();

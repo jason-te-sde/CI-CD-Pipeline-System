@@ -1,0 +1,61 @@
+name: Main Branch Checks
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-test-and-publish-artifacts:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Ensure Gradle wrapper is executable
+        run: chmod +x ./gradlew
+
+      - name: Run build, tests, docs, and static analysis
+        run: |
+          ./gradlew --no-daemon \
+            clean \
+            test \
+            javadoc \
+            checkstyleMain \
+            checkstyleTest \
+            pmdMain \
+            pmdTest
+
+      - name: Upload documentation and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: main-docs-and-reports
+          path: |
+            client/build/reports/
+            client/build/docs/
+            client/build/jacocoHtml/
+            server/build/reports/
+            server/build/docs/
+            server/build/jacocoHtml/
+          if-no-files-found: warn
+
+      - name: Upload packaged artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: main-build-artifacts
+          path: |
+            client/build/libs/
+            server/build/libs/
+          if-no-files-found: warn

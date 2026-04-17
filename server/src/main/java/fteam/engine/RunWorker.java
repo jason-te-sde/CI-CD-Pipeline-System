@@ -5,7 +5,6 @@ import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.api.trace.Tracer;
-import io.opentelemetry.context.Context;
 import io.opentelemetry.context.Scope;
 import java.io.File;
 import java.time.Duration;
@@ -16,9 +15,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 
+/** Worker that validates a pipeline configuration and executes it against a repository. */
 public class RunWorker extends Worker {
 
   private static final Logger logger = LoggerFactory.getLogger(RunWorker.class);
+  private static final String STATUS_SUCCESS = "success";
+  private static final String STATUS_FAILED = "failed";
+  private static final String SEPARATOR = "========================================";
 
   private final String configurationString;
   private final File repoDir;
@@ -30,15 +33,29 @@ public class RunWorker extends Worker {
     this.repoDir = repoDir;
   }
 
+  /**
+   * Creates a run worker from inline YAML content and a prepared repository directory.
+   *
+   * @param fileString pipeline configuration content
+   * @param repoDir repository directory to execute against
+   * @return configured run worker
+   */
   public static RunWorker fromFileString(String fileString, File repoDir) {
     return new RunWorker(fileString, repoDir);
   }
 
+  /**
+   * Sets Git metadata that will be persisted with the pipeline run.
+   *
+   * @param branch Git branch name
+   * @param commit Git commit identifier
+   */
   public void setGitInfo(String branch, String commit) {
     this.gitBranch = (branch == null) ? "" : branch;
     this.gitCommit = (commit == null) ? "" : commit;
   }
 
+  /** Executes the configured pipeline and records the resulting run, stage, and job state. */
   @Override
   public void run() {
     PipelineConfig cfg = PipelineConfig.fromFile(configurationString);
@@ -69,223 +86,230 @@ public class RunWorker extends Worker {
     MDC.put("source", "system");
 
     Tracer tracer = GlobalOpenTelemetry.getTracer("cicd-server");
-    Span pipelineSpan = tracer.spanBuilder("pipeline:" + pipeline)
-        .setAttribute(AttributeKey.stringKey("pipeline"), pipeline)
-        .setAttribute(AttributeKey.longKey("run_no"), (long) runNoNum)
-        .startSpan();
-    Scope pipelineScope = pipelineSpan.makeCurrent();
+    Span pipelineSpan =
+        tracer
+            .spanBuilder("pipeline:" + pipeline)
+            .setAttribute(AttributeKey.stringKey("pipeline"), pipeline)
+            .setAttribute(AttributeKey.longKey("run_no"), (long) runNoNum)
+            .startSpan();
+    try (Scope pipelineScope = pipelineSpan.makeCurrent()) {
+      String traceId = pipelineSpan.getSpanContext().getTraceId();
 
-    String traceId = pipelineSpan.getSpanContext().getTraceId();
+      OffsetDateTime pipelineStart = OffsetDateTime.now();
+      ds.startRun(pipeline, runNoNum, pipelineStart, "", gitBranch, gitCommit);
+      ds.setTraceId(pipeline, runNoNum, traceId);
 
-    OffsetDateTime pipelineStart = OffsetDateTime.now();
-    ds.startRun(pipeline, runNoNum, pipelineStart, "", gitBranch, gitCommit);
-    ds.setTraceId(pipeline, runNoNum, traceId);
+      logger.info("Starting pipeline: {} run: {} traceId: {}", pipeline, runNoNum, traceId);
+      addMessage("Run-No: " + runNoNum);
 
-    logger.info("Starting pipeline: {} run: {} traceId: {}", pipeline, runNoNum, traceId);
-    addMessage("Run-No: " + runNoNum);
-
-    addMessage("========================================");
-    addMessage("Starting Pipeline Execution");
-    addMessage("========================================");
-    addMessage("Pipeline: " + cfg.getName());
-    if (cfg.getDescription() != null && !cfg.getDescription().isEmpty()) {
-      addMessage("Description: " + cfg.getDescription());
-    }
-    if (repoDir != null) {
-      addMessage("Repository: " + repoDir.getAbsolutePath());
-    }
-    addMessage("");
-
-    Job.JobExecutionCallback callback = this::addMessage;
-
-    // k8s mode: create PVC for workspace sharing between jobs
-    KubernetesJobExecutor k8sExecutor = null;
-    String pvcName = null;
-    if (KubernetesJobExecutor.isInCluster()) {
-      try {
-        k8sExecutor = new KubernetesJobExecutor();
-        pvcName = k8sExecutor.createWorkspacePvc("run-" + runNoNum);
-        addMessage("Created k8s workspace PVC: " + pvcName);
-      } catch (Exception e) {
-        addMessage("ERROR: Failed to create workspace PVC: " + e.getMessage());
-        setWorkDone();
-        return;
+      addMessage(SEPARATOR);
+      addMessage("Starting Pipeline Execution");
+      addMessage(SEPARATOR);
+      addMessage("Pipeline: " + cfg.getName());
+      if (cfg.getDescription() != null && !cfg.getDescription().isEmpty()) {
+        addMessage("Description: " + cfg.getDescription());
       }
-    }
-
-    JobScheduler scheduler = (pvcName != null)
-        ? new JobScheduler(repoDir, pvcName, callback)
-        : new JobScheduler(repoDir, callback);
-
-    int totalJobs = cfg.getExcutionSequence().size();
-    int successCount = 0;
-    int failedCount = 0;
-    int allowedFailureCount = 0;
-    boolean pipelineFailed = false;
-
-    try {
-      List<String> stages = cfg.getStagesInOrder();
-      addMessage("Total stages: " + stages.size());
-      addMessage("Total jobs: " + totalJobs);
+      if (repoDir != null) {
+        addMessage("Repository: " + repoDir.getAbsolutePath());
+      }
       addMessage("");
 
-      for (String stageName : stages) {
-        List<Job> stageJobs = cfg.getJobs().stream()
-            .filter(j -> j.getStage().equals(stageName))
-            .collect(Collectors.toList());
+      Job.JobExecutionCallback callback = this::addMessage;
 
-        if (stageJobs.isEmpty()) {
-          addMessage("Skipping empty stage: " + stageName);
-          continue;
-        }
-
-        for (Job job : stageJobs) {
-          job.setPipelineName(pipeline);
-        }
-
-        OffsetDateTime stageStart = OffsetDateTime.now();
-        ds.startStage(pipeline, runNoNum, stageName, stageStart);
-
-        addMessage("Executing stage: " + stageName + " (" + stageJobs.size() + " jobs)");
-
-        boolean stageSuccess = false;
-        OffsetDateTime stageEnd;
-
+      // k8s mode: create PVC for workspace sharing between jobs
+      KubernetesJobExecutor k8sExecutor = null;
+      String pvcName = null;
+      if (KubernetesJobExecutor.isInCluster()) {
         try {
-          stageSuccess = scheduler.executeStage(stageName, stageJobs);
-        } finally {
-          stageEnd = OffsetDateTime.now();
+          k8sExecutor = new KubernetesJobExecutor();
+          pvcName = k8sExecutor.createWorkspacePvc("run-" + runNoNum);
+          addMessage("Created k8s workspace PVC: " + pvcName);
+        } catch (Exception e) {
+          addMessage("ERROR: Failed to create workspace PVC: " + e.getMessage());
+          setWorkDone();
+          return;
+        }
+      }
 
-          boolean hasBlockingFailure = false;
+      JobScheduler scheduler =
+          (pvcName != null)
+              ? new JobScheduler(repoDir, pvcName, callback)
+              : new JobScheduler(repoDir, callback);
+
+      int totalJobs = cfg.getExcutionSequence().size();
+      int successCount = 0;
+      int failedCount = 0;
+      int allowedFailureCount = 0;
+      boolean pipelineFailed = false;
+
+      try {
+        List<String> stages = cfg.getStagesInOrder();
+        addMessage("Total stages: " + stages.size());
+        addMessage("Total jobs: " + totalJobs);
+        addMessage("");
+
+        for (String stageName : stages) {
+          List<Job> stageJobs =
+              cfg.getJobs().stream()
+                  .filter(j -> j.getStage().equals(stageName))
+                  .collect(Collectors.toList());
+
+          if (stageJobs.isEmpty()) {
+            addMessage("Skipping empty stage: " + stageName);
+            continue;
+          }
 
           for (Job job : stageJobs) {
-            String jobStatus = job.isSuccess() ? "success" : (job.isFailed() ? "failed" : "failed");
+            job.setPipelineName(pipeline);
+          }
 
-            if (job.isSuccess()) {
-              successCount++;
-            } else if (job.isFailed()) {
-              failedCount++;
+          OffsetDateTime stageStart = OffsetDateTime.now();
+          ds.startStage(pipeline, runNoNum, stageName, stageStart);
 
-              if (job.isFailureAllowed()) {
-                allowedFailureCount++;
-                addMessage("WARNING: Job `" + job.getName() + "` failed but is allowed to fail.");
-              } else {
-                hasBlockingFailure = true;
+          addMessage("Executing stage: " + stageName + " (" + stageJobs.size() + " jobs)");
+
+          boolean stageSuccess = false;
+          OffsetDateTime stageEnd;
+
+          try {
+            stageSuccess = scheduler.executeStage(stageName, stageJobs);
+          } finally {
+            stageEnd = OffsetDateTime.now();
+
+            boolean hasBlockingFailure = false;
+
+            for (Job job : stageJobs) {
+              String jobStatus = job.isSuccess() ? STATUS_SUCCESS : STATUS_FAILED;
+
+              if (job.isSuccess()) {
+                successCount++;
+              } else if (job.isFailed()) {
+                failedCount++;
+
+                if (job.isFailureAllowed()) {
+                  allowedFailureCount++;
+                  addMessage(
+                      "WARNING: Job `" + job.getName() + "` failed but is allowed to fail.");
+                } else {
+                  hasBlockingFailure = true;
+                }
               }
+
+              OffsetDateTime jobStart = null;
+              OffsetDateTime jobEnd = null;
+              try {
+                jobStart = job.getStartTime();
+                jobEnd = job.getEndTime();
+              } catch (RuntimeException ignore) {
+                logger.debug("Failed to read job timestamps for {}", job.getName(), ignore);
+              }
+
+              ds.upsertJob(
+                  pipeline,
+                  runNoNum,
+                  stageName,
+                  job.getName(),
+                  jobStart,
+                  jobEnd,
+                  jobStatus,
+                  job.getErrorMessage(),
+                  job.isFailureAllowed());
             }
 
-            OffsetDateTime jobStart = null;
-            OffsetDateTime jobEnd = null;
-            try {
-              jobStart = job.getStartTime();
-              jobEnd = job.getEndTime();
-            } catch (Throwable ignore) {
-            }
+            stageSuccess = !hasBlockingFailure;
 
-            ds.upsertJob(
+            ds.finishStage(
                 pipeline,
                 runNoNum,
                 stageName,
-                job.getName(),
-                jobStart,
-                jobEnd,
-                jobStatus,
-                job.getErrorMessage(),
-                job.isFailureAllowed()
-            );
+                stageEnd,
+                stageSuccess ? STATUS_SUCCESS : STATUS_FAILED);
+
+            double stageDurationSec =
+                Duration.between(stageStart, stageEnd).toMillis() / 1000.0;
+            MetricsRegistry.getInstance()
+                .recordStageDuration(pipeline, stageName, stageDurationSec);
+
+            MDC.put("stage", stageName);
+            MDC.put("duration_sec", String.format("%.3f", stageDurationSec));
+            MDC.put("status", stageSuccess ? STATUS_SUCCESS : STATUS_FAILED);
+            logger.info(
+                "Stage {} finished: {}",
+                stageName,
+                stageSuccess ? STATUS_SUCCESS : STATUS_FAILED);
+            MDC.remove("stage");
+            MDC.remove("duration_sec");
+            MDC.remove("status");
           }
 
-          stageSuccess = !hasBlockingFailure;
+          addMessage("");
 
-          ds.finishStage(
-              pipeline,
-              runNoNum,
-              stageName,
-              stageEnd,
-              stageSuccess ? "success" : "failed"
-          );
-
-          double stageDurationSec = Duration.between(stageStart, stageEnd).toMillis() / 1000.0;
-          MetricsRegistry.getInstance().recordStageDuration(pipeline, stageName, stageDurationSec);
-
-          MDC.put("stage", stageName);
-          MDC.put("duration_sec", String.format("%.3f", stageDurationSec));
-          MDC.put("status", stageSuccess ? "success" : "failed");
-          logger.info("Stage {} finished: {}", stageName, stageSuccess ? "success" : "failed");
-          MDC.remove("stage");
-          MDC.remove("duration_sec");
-          MDC.remove("status");
+          if (!stageSuccess) {
+            addMessage("✗ Stage " + stageName + " FAILED");
+            addMessage("Stopping pipeline execution (fail-fast mode)");
+            pipelineFailed = true;
+            break;
+          }
         }
+
+        if (!pipelineFailed) {
+          addMessage(SEPARATOR);
+          addMessage("✓ Pipeline Completed Successfully");
+          addMessage(SEPARATOR);
+        } else {
+          addMessage(SEPARATOR);
+          addMessage("✗ Pipeline FAILED");
+          addMessage(SEPARATOR);
+        }
+
+      } catch (Exception e) {
+        addMessage("ERROR: Pipeline execution failed with exception");
+        addMessage("  " + e.getMessage());
+        logger.error("Pipeline execution failed", e);
+        pipelineFailed = true;
+
+      } finally {
+        scheduler.shutdown();
 
         addMessage("");
+        addMessage("Execution Summary:");
+        addMessage("  Total jobs:            " + totalJobs);
+        addMessage("  Succeeded:             " + successCount);
+        addMessage("  Failed:                " + failedCount);
+        addMessage("  Allowed failures:      " + allowedFailureCount);
+        int skippedCount = totalJobs - successCount - failedCount;
+        addMessage("  Skipped:               " + skippedCount);
 
-        if (!stageSuccess) {
-          addMessage("✗ Stage " + stageName + " FAILED");
-          addMessage("Stopping pipeline execution (fail-fast mode)");
-          pipelineFailed = true;
-          break;
+        OffsetDateTime pipelineEnd = OffsetDateTime.now();
+        String pipelineStatus = pipelineFailed ? STATUS_FAILED : STATUS_SUCCESS;
+        ds.finishRun(pipeline, runNoNum, pipelineEnd, pipelineStatus);
+
+        double durationSec = Duration.between(pipelineStart, pipelineEnd).toMillis() / 1000.0;
+        MetricsRegistry.getInstance().recordPipelineRun(pipeline, pipelineStatus, durationSec);
+
+        // Cleanup k8s workspace PVC
+        if (k8sExecutor != null && pvcName != null) {
+          k8sExecutor.deleteWorkspacePvc(pvcName);
+          addMessage("Deleted k8s workspace PVC: " + pvcName);
         }
+
+        if (pipelineFailed) {
+          pipelineSpan.setStatus(StatusCode.ERROR, "Pipeline failed");
+        } else {
+          pipelineSpan.setStatus(StatusCode.OK);
+        }
+        pipelineSpan.end();
+
+        MDC.put("branch", gitBranch);
+        MDC.put("commit", gitCommit);
+        MDC.put("duration_sec", String.format("%.3f", durationSec));
+        MDC.put("status", pipelineStatus);
+        MDC.put("trace_id", traceId);
+        logger.info("Pipeline {} run {} finished: {}", pipeline, runNoNum, pipelineStatus);
+        MDC.remove("pipeline");
+        MDC.remove("run_no");
+        setWorkDone();
       }
-
-      if (!pipelineFailed) {
-        addMessage("========================================");
-        addMessage("✓ Pipeline Completed Successfully");
-        addMessage("========================================");
-      } else {
-        addMessage("========================================");
-        addMessage("✗ Pipeline FAILED");
-        addMessage("========================================");
-      }
-
-    } catch (Exception e) {
-      addMessage("ERROR: Pipeline execution failed with exception");
-      addMessage("  " + e.getMessage());
-      logger.error("Pipeline execution failed", e);
-      pipelineFailed = true;
-
-    } finally {
-      scheduler.shutdown();
-
-      int skippedCount = totalJobs - successCount - failedCount;
-
-      addMessage("");
-      addMessage("Execution Summary:");
-      addMessage("  Total jobs:            " + totalJobs);
-      addMessage("  Succeeded:             " + successCount);
-      addMessage("  Failed:                " + failedCount);
-      addMessage("  Allowed failures:      " + allowedFailureCount);
-      addMessage("  Skipped:               " + skippedCount);
-
-      OffsetDateTime pipelineEnd = OffsetDateTime.now();
-      String pipelineStatus = pipelineFailed ? "failed" : "success";
-      ds.finishRun(pipeline, runNoNum, pipelineEnd, pipelineStatus);
-
-      double durationSec = Duration.between(pipelineStart, pipelineEnd).toMillis() / 1000.0;
-      MetricsRegistry.getInstance().recordPipelineRun(pipeline, pipelineStatus, durationSec);
-
-      // Cleanup k8s workspace PVC
-      if (k8sExecutor != null && pvcName != null) {
-        k8sExecutor.deleteWorkspacePvc(pvcName);
-        addMessage("Deleted k8s workspace PVC: " + pvcName);
-      }
-
-      if (pipelineFailed) {
-        pipelineSpan.setStatus(StatusCode.ERROR, "Pipeline failed");
-      } else {
-        pipelineSpan.setStatus(StatusCode.OK);
-      }
-      pipelineSpan.end();
-      pipelineScope.close();
-
-      MDC.put("branch", gitBranch);
-      MDC.put("commit", gitCommit);
-      MDC.put("duration_sec", String.format("%.3f", durationSec));
-      MDC.put("status", pipelineStatus);
-      MDC.put("trace_id", traceId);
-      logger.info("Pipeline {} run {} finished: {}", pipeline, runNoNum, pipelineStatus);
-      MDC.remove("pipeline");
-      MDC.remove("run_no");
-      setWorkDone();
     }
   }
 }
