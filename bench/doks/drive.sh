@@ -17,7 +17,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 OUT=${OUT:-$HERE/results}
 SERVER_IMAGE=jasonte/cs7580fteam@sha256:541774e776c6e82f2d086feaf56d4db08b38a4f09d4ab568aaa79d78d3c7d942
-URL=http://pipeci-cicd-server-service:8080/run
+URL=http://pipeci-cicd-server-service:8080/api/pipelines/run
 SERVER_SELECTOR=app=pipeci-cicd-server
 E1_RUNS=${E1_RUNS:-32}
 E2_WINDOW=${E2_WINDOW:-300}
@@ -95,12 +95,14 @@ wait_submit() {
 }
 
 hold_pod_running() {
-  kubectl get pods -l cicd-job=hold --field-selector=status.phase=Running -o name | grep -q .
+  [[ -n "$(hold_pod_node)" ]]
 }
 
+# The executor labels the Job, not its pod template, so pods are found by the
+# controller's job-name label.
 hold_pod_node() {
-  kubectl get pods -l cicd-job=hold --field-selector=status.phase=Running \
-    -o jsonpath='{.items[0].spec.nodeName}'
+  kubectl get pods --field-selector=status.phase=Running -o json | jq -r '
+    [.items[] | select((.metadata.labels["job-name"] // "") | startswith("cicd-job-hold-"))][0].spec.nodeName // empty'
 }
 
 server_ready_off() {

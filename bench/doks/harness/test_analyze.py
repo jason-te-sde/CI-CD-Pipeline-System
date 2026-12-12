@@ -81,7 +81,7 @@ def test_run_metrics_split_start_latency_into_its_parts():
     assert build["completion_lag_ms"] == 700
     assert test["same_node_as_prev"] is False
     assert test["attach_wait_ms"] == 5000
-    assert test["gap_from_prev_ms"] == 100
+    assert test["handoff_ms"] == 800  # build container done (9200) -> test Job created (10000)
     assert m["duration_ms"] == 20000
     assert m["overhead_ms"] == 20000 - 3000 - 3000
 
@@ -153,7 +153,31 @@ def test_classify_failure_names_the_known_causes():
     assert an.classify_failure({"ok": True}) is None
     assert an.classify_failure({"ok": False, "error": "TimeoutError()", "failures": []}) == "request-error"
     assert an.classify_failure({"ok": False, "error": None, "failures": [
-        "✗ build failed: Message: Conflict HTTP response code: 409"]}) == "k8s-object-conflict"
-    assert an.classify_failure({"ok": False, "error": None, "failures": [
-        "ERROR: Failed to create workspace PVC: Message: Conflict"]}) == "pvc-create-failed"
+        "ERROR: Failed to create workspace PVC: Message:"]}, ["HTTP response code: 409 already exists"]) == "pvc-create-failed"
     assert an.classify_failure({"ok": False, "error": None, "failures": ["✗ test failed: exit 1"]}) == "job-failed"
+
+
+def test_classify_failure_uses_server_log_errors_when_the_reply_is_truncated():
+    reply = {"ok": False, "error": None, "failures": ["✗ build failed: Message:"]}
+    conflict = ['Failed job: build - Message: \nHTTP response code: 409\n... "reason":"AlreadyExists"']
+    gone = ['Failed job: build - Message: \nHTTP response code: 404\n... "reason":"NotFound"']
+    assert an.classify_failure(reply, conflict) == "job-name-conflict-409"
+    assert an.classify_failure(reply, gone) == "job-deleted-404"
+
+
+def test_server_errors_groups_error_lines_by_pipeline_and_run():
+    lines = [
+        '{"level":"ERROR","pipeline":"doks-linear3","run_no":"11","message":"Failed job: build 409"}',
+        '{"level":"INFO","pipeline":"doks-linear3","run_no":"11","message":"Creating k8s job"}',
+        '{"level":"ERROR","message":"Failed to export logs"}',
+        "not json",
+    ]
+    assert an.server_errors(lines) == {("doks-linear3", 11): ["Failed job: build 409"]}
+
+
+def test_build_runs_classifies_with_the_matching_server_errors():
+    submit = {"kind": "submit", "run_no": 11, "pipeline": "doks-linear3", "ok": False, "error": None,
+              "t_submit": 0, "t_response": MS, "failures": ["✗ build failed: Message:"]}
+    errors = {("doks-linear3", 11): ["HTTP response code: 409 AlreadyExists"],
+              ("doks-drain", 11): ["HTTP response code: 404 NotFound"]}
+    assert an.build_runs([], [submit], errors)[0]["cause"] == "job-name-conflict-409"

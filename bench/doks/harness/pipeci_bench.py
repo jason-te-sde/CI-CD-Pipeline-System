@@ -38,6 +38,7 @@ WATCHES = (
 
 _RUN_NO = re.compile(r"Run-No:\s*(\d+)")
 _PVC = re.compile(r"Created k8s workspace PVC:\s*(\S+)")
+_PIPELINE = re.compile(r"^\s*-\s*Pipeline:\s*(\S+)\s*$", re.MULTILINE)
 _FAILURE_MARKERS = ("✗", "ERROR", "Exception", "error")
 
 
@@ -51,12 +52,14 @@ def parse_run_response(text):
     """
     run = _RUN_NO.search(text or "")
     pvc = _PVC.search(text or "")
+    pipeline = _PIPELINE.search(text or "")
     lines = [ln.strip() for ln in (text or "").splitlines()]
     failures = [ln for ln in lines if any(m in ln for m in _FAILURE_MARKERS)]
     return {
         "run_no": int(run.group(1)) if run else None,
         "ok": "Pipeline Completed Successfully" in (text or ""),
         "pvc": pvc.group(1) if pvc else None,
+        "pipeline": pipeline.group(1) if pipeline else None,
         "failures": failures,
     }
 

@@ -6,6 +6,7 @@ SUCCESS_BODY = """run:
   valid: true
   messages:
     - Run-No: 7
+    - Pipeline: doks-linear3
     - Created k8s workspace PVC: workspace-run-7
     - ✓ Pipeline Completed Successfully
     - Deleted k8s workspace PVC: workspace-run-7
@@ -26,6 +27,7 @@ def test_parse_response_reads_run_number_and_success():
     assert parsed["run_no"] == 7
     assert parsed["ok"] is True
     assert parsed["pvc"] == "workspace-run-7"
+    assert parsed["pipeline"] == "doks-linear3"
 
 
 def test_parse_response_marks_failed_pipeline_and_keeps_failure_lines():

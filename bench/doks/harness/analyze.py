@@ -106,8 +106,11 @@ def _pod_record(pod):
     }
 
 
-def build_runs(events, submits):
-    """One record per submit, with its PVC and its jobs' timelines when they can be joined."""
+def build_runs(events, submits, errors=None):
+    """One record per submit, with its PVC and its jobs' timelines when they can be joined.
+
+    errors: optional server_errors() output, used to name failure causes.
+    """
     events = sorted(events, key=lambda e: e["t"])
     pvcs = _incarnations(events, "pvc")
     jobs = [inc for incs in _incarnations(events, "job").values() for inc in incs]
@@ -131,7 +134,7 @@ def build_runs(events, submits):
             "response": sub.get("t_response"),
             "error": sub.get("error"),
             "failures": sub.get("failures") or [],
-            "cause": classify_failure(sub),
+            "cause": classify_failure(sub, (errors or {}).get((sub.get("pipeline"), sub.get("run_no")), ())),
             "pvc": None,
             "jobs": [],
         }
@@ -201,7 +204,9 @@ def run_metrics(run):
             "attach_reused": reused,
             "run_ms": _ms(job["running"], job["done"]),
             "completion_lag_ms": _ms(job["done"], job["deleted"]),
-            "gap_from_prev_ms": _ms(prev["deleted"], job["created"]) if prev else None,
+            # Handoff: previous container finished -> next Job created. Covers the executor's
+            # 500 ms status poll, log capture, the delete call and the next stage's setup.
+            "handoff_ms": _ms(prev["done"], job["created"]) if prev else None,
             "same_node_as_prev": (job["node"] == prev["node"]) if prev else None,
         })
         prev = job
@@ -224,18 +229,39 @@ def run_metrics(run):
     }
 
 
-def classify_failure(submit):
-    """Name the cause of a failed run from the server's reply, or None if it succeeded."""
+def classify_failure(submit, errors=()):
+    """Name the cause of a failed run, or None if it succeeded.
+
+    The reply cuts the Kubernetes client's exception at "Message:", so the
+    server's ERROR log lines for the same run are consulted when given.
+    """
     if submit.get("ok"):
         return None
     if submit.get("error"):
         return "request-error"
-    lines = " ".join(submit.get("failures") or [])
-    if "Failed to create workspace PVC" in lines:
+    reply = " ".join(submit.get("failures") or [])
+    if "Failed to create workspace PVC" in reply:
         return "pvc-create-failed"
-    if "409" in lines or "AlreadyExists" in lines or "Conflict" in lines:
-        return "k8s-object-conflict"
+    text = reply + " " + " ".join(errors or [])
+    if "AlreadyExists" in text or "already exists" in text:
+        return "job-name-conflict-409"
+    if "NotFound" in text or "not found" in text:
+        return "job-deleted-404"
     return "job-failed"
+
+
+def server_errors(lines):
+    """(pipeline, run number) -> messages of the server's ERROR log lines for that run."""
+    out = {}
+    for line in lines:
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            continue
+        if rec.get("level") != "ERROR" or not rec.get("run_no"):
+            continue
+        out.setdefault((rec.get("pipeline"), int(rec["run_no"])), []).append(rec.get("message", ""))
+    return out
 
 
 def throughput(submits, window_s):
@@ -290,7 +316,7 @@ def summarize_runs(runs, warmup=0):
         "attach_wait_first_ms": nearest_rank([j["attach_wait_ms"] for j in first_jobs]),
         "attach_wait_cross_node_ms": nearest_rank([j["attach_wait_ms"] for j in later if j["same_node_as_prev"] is False]),
         "completion_lag_ms": nearest_rank([j["completion_lag_ms"] for j in all_jobs]),
-        "gap_from_prev_ms": nearest_rank([j["gap_from_prev_ms"] for j in later]),
+        "handoff_ms": nearest_rank([j["handoff_ms"] for j in later]),
         "duration_ms": nearest_rank([m["duration_ms"] for m in used]),
         "overhead_ms": nearest_rank([m["overhead_ms"] for m in used]),
         "cross_node_transitions": sum(1 for j in later if j["same_node_as_prev"] is False),
@@ -311,6 +337,8 @@ def main(argv=None):
     parser.add_argument("--tag")
     parser.add_argument("--warmup", type=int, default=0)
     parser.add_argument("--window", type=float, default=300.0)
+    parser.add_argument("--server-log", action="append", default=[],
+                        help="server log file(s) used to name failure causes")
     parser.add_argument("--out")
     args = parser.parse_args(argv)
 
@@ -318,18 +346,23 @@ def main(argv=None):
     submits = [s for s in _load(args.submits) if s.get("kind") == "submit"]
     if args.tag:
         submits = [s for s in submits if s.get("tag") == args.tag]
+    errors = {}
+    for path in args.server_log:
+        with open(path, encoding="utf-8") as fh:
+            for key, msgs in server_errors(fh).items():
+                errors.setdefault(key, []).extend(msgs)
 
     if args.mode == "runs":
-        result = [run_metrics(r) for r in build_runs(events, submits)]
+        result = [run_metrics(r) for r in build_runs(events, submits, errors)]
     elif args.mode == "e1":
-        result = summarize_runs(build_runs(events, submits), warmup=args.warmup)
+        result = summarize_runs(build_runs(events, submits, errors), warmup=args.warmup)
         result["tag"] = args.tag
     else:
         result = {}
         for tag in sorted({s.get("tag") for s in submits}, key=lambda t: (len(t or ""), t)):
             tagged = [s for s in submits if s.get("tag") == tag]
             entry = throughput(tagged, args.window)
-            entry["runs"] = summarize_runs(build_runs(events, tagged))
+            entry["runs"] = summarize_runs(build_runs(events, tagged, errors))
             result[tag] = entry
 
     text = json.dumps(result, indent=2, ensure_ascii=False)

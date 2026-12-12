@@ -188,3 +188,34 @@ in `RESULTS.md`.
 - The cluster, its volumes and any load balancer are deleted and the deletion is
   checked through the API.
 - The results are merged into the fork's `main` by pull request.
+
+## Amendment 1 (2026-12-12, after the kind dry run, before any cloud run)
+
+The dry run ran E1 (4 runs), E2 (N = 1 and 4, 60 s windows), D1 and D2 once
+each on kind. Changes:
+
+- **Endpoint.** The server's run endpoint is `POST /api/pipelines/run`; "`POST
+  /run`" above means that path. The driver had `/run` and got HTTP 404.
+- **Handoff interval added.** Pipeline overhead is now also split by
+  **handoff** = the next Job's job_created minus the previous pod's
+  container_done: the executor's status poll, log capture, delete call and the
+  next stage's setup. Measuring from the previous Job's removal gave negative
+  values, because foreground deletion finishes after the next Job is created.
+  Completion lag keeps its definition above.
+- **Failure causes.** The server's reply cuts the Kubernetes client's exception
+  at "Message:", so a failed run's cause is taken from the server's ERROR log
+  lines for the same pipeline and run number (`409 AlreadyExists`, `404
+  NotFound`, PVC creation failure), falling back to the reply. The server log
+  of each segment is collected before any drain can evict the server pod.
+- **Job pods are found by the `job-name` label.** The executor labels the Job
+  (`cicd-job`), not its pod template.
+
+Seen on kind and expected on DOKS, not fixed here, because the protocol
+measures the shipped code:
+
+- At N = 4, two runs created Jobs in the same millisecond. Job names are
+  `cicd-job-<job>-<currentTimeMillis>`, so both got the same name. The second
+  create failed with 409, its cleanup deleted the first run's Job, and the
+  first run then failed with 404. One collision failed two pipelines.
+- In D2 the in-flight request ended with the connection closed, and the run's
+  Job and workspace PVC were still there 5 min after the drain started.
