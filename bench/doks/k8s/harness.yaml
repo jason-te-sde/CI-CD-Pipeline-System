@@ -1,0 +1,65 @@
+# Read-only harness: submits pipelines over HTTP and watches the API server.
+# NODE_NAME is substituted by drive.sh so the pod stays off the node being drained.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: pipeci-bench
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: pipeci-bench-read
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "persistentvolumeclaims", "persistentvolumes", "events", "nodes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["volumeattachments", "storageclasses", "csinodes", "csidrivers"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: pipeci-bench-read
+subjects:
+  - kind: ServiceAccount
+    name: pipeci-bench
+    namespace: default
+roleRef:
+  kind: ClusterRole
+  name: pipeci-bench-read
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pipeci-bench
+  labels:
+    app: pipeci-bench
+spec:
+  serviceAccountName: pipeci-bench
+  nodeSelector:
+    kubernetes.io/hostname: NODE_NAME
+  terminationGracePeriodSeconds: 5
+  containers:
+    - name: harness
+      image: python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+      command: ["python", "-u", "/bench/pipeci_bench.py", "watch", "--out", "/data/events.jsonl"]
+      env:
+        - name: PYTHONDONTWRITEBYTECODE
+          value: "1"
+      resources:
+        requests: {cpu: 250m, memory: 256Mi}
+        limits: {memory: 512Mi}
+      volumeMounts:
+        - {name: code, mountPath: /bench, readOnly: true}
+        - {name: data, mountPath: /data}
+  volumes:
+    - name: code
+      configMap:
+        name: pipeci-bench-code
+    - name: data
+      emptyDir: {}

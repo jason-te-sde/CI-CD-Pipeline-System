@@ -1,0 +1,23 @@
+# Keeps the job image on every node so image pulls stay out of job start latency.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: pipeci-bench-prepull
+  labels:
+    app: pipeci-bench-prepull
+spec:
+  selector:
+    matchLabels:
+      app: pipeci-bench-prepull
+  template:
+    metadata:
+      labels:
+        app: pipeci-bench-prepull
+    spec:
+      containers:
+        - name: hold
+          image: alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
+          command: ["sh", "-c", "trap 'exit 0' TERM; while true; do sleep 5; done"]
+          resources:
+            requests: {cpu: 5m, memory: 8Mi}
+            limits: {memory: 16Mi}

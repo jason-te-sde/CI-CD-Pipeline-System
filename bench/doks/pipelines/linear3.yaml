@@ -1,0 +1,29 @@
+pipeline:
+  name: doks-linear3
+  description: three sequential jobs that share one workspace PVC
+
+stages:
+  - build
+  - test
+  - package
+
+build:
+  stage: build
+  image: alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
+  script:
+    - date +%s > /workspace/marker
+    - sleep 3
+
+test:
+  stage: test
+  image: alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
+  script:
+    - test -s /workspace/marker
+    - sleep 3
+
+package:
+  stage: package
+  image: alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
+  script:
+    - test -s /workspace/marker
+    - sleep 3
