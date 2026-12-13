@@ -219,3 +219,31 @@ measures the shipped code:
   first run then failed with 404. One collision failed two pipelines.
 - In D2 the in-flight request ended with the connection closed, and the run's
   Job and workspace PVC were still there 5 min after the drain started.
+
+## Amendment 2 (2026-12-13, during the DOKS install, before E1)
+
+Cluster `pipeci-doks` was created 08:02:25Z (sfo2, 1.37.2-do.1, 2 × c-4);
+both nodes were Ready by 08:08:10Z.
+
+- **The chart did not come up on DigitalOcean block storage.** `helm install
+  --wait` timed out after 10 min. Prometheus, Loki, Tempo and Grafana were in
+  CrashLoopBackOff with `permission denied` on their data directories. Those
+  images run as non-root users. The chart sets no pod `securityContext`, and a
+  fresh DO volume is a root-owned ext4 filesystem. On kind the local-path
+  volumes are world-writable directories, so this did not show. Crash logs are
+  in `results/snapshots/install-crash-*.log`.
+- **Workaround, applied at runtime and not in the chart:** `kubectl patch` set
+  `securityContext.fsGroup` on the four Deployments: Prometheus 65534, Loki
+  10001, Tempo 10001, Grafana 472. All four were Running at 08:19Z. The CI/CD
+  server, MongoDB and the OTel collector were not touched and had been Running
+  since 08:08Z. The rest of `drive.sh install` (pre-pull, harness on node A,
+  uncordon node B) was then run by hand with the same commands. The chart fix
+  (a configurable pod security context) is a follow-up. This protocol measures
+  the executor, not the chart.
+- **Attach limit is 15, not 7.** `CSINode` reports 15 attachable
+  `dobs.csi.digitalocean.com` volumes per node (`results/env.json`). With the
+  chart's 4 volumes on node A, the two nodes can hold 26 workspace volumes at
+  once. N = 16 in E2 is therefore not expected to hit the attach limit. The
+  sentence about 7 volumes per Droplet in E2 is superseded.
+- kubectl on the driver machine is v1.35 against a v1.37 server, outside the
+  supported skew. It is used only for get, wait, cordon, drain, cp and exec.
