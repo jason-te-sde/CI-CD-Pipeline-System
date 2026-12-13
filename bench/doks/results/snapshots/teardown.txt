@@ -1,0 +1,37 @@
+# Run record kept outside drive.log (2026-12-13, times UTC)
+
+Cluster
+- 08:02:25  DigitalOcean API created cluster 84de4f14-7828-4181-9d3a-800e320919fc:
+            region sfo2, version 1.37.2-do.1, ha false, node pool c931f812 with 2 x c-4,
+            tags credits-2026-12 and pipeci-doks. Node Droplets 629404134 and 629404135.
+- 08:08:10  kubectl get nodes: pipeci-pool-3t6iui and pipeci-pool-3t6iuv Ready (ages 45 s and 47 s).
+
+Provenance
+- ~08:19    running server pod imageID:
+            docker.io/jasonte/cs7580fteam@sha256:541774e776c6e82f2d086feaf56d4db08b38a4f09d4ab568aaa79d78d3c7d942
+- ~08:19    results/env.json written by `drive.sh env`, before E1 started at 08:19:38.
+
+Teardown
+- 09:31:58  last harness data collected (drive.log).
+- 09:32:40  after `helm uninstall pipeci --wait` and deleting the harness pod, pre-pull
+            DaemonSet and ConfigMap: `kubectl get pv,pvc,volumeattachments` returned
+            "No resources found". The four chart PVs were deleted with their PVCs:
+            pvc-037839a2 (loki), pvc-3018db7a (grafana), pvc-88510bc0 (prometheus),
+            pvc-e1580d5d (tempo). No workspace PV was left.
+- 09:32:4x  DigitalOcean API volume-list: empty.
+- 09:32:40-09:32:55  DigitalOcean API delete of cluster 84de4f14: "deleted successfully".
+- ~09:33    DigitalOcean API: cluster list empty, load balancer list empty; droplet-list still
+            showed both node Droplets "active".
+- 09:35:10  DigitalOcean API droplet-list: neither node Droplet present (only one unrelated,
+            long-running Droplet in the account). volume-list empty.
+
+Spend basis (estimate; the invoice is authoritative)
+- c-4 list price $0.125/h. 2 nodes from 08:02:25 to at most 09:35:10 (~1.55 h): ~$0.39.
+- DOKS non-HA control plane: free.
+- Block storage $0.10/GiB-month: 7 GiB of chart volumes for ~1.4 h, plus one 1 GiB workspace
+  volume per run, each alive about a minute: under $0.01.
+- Total: about $0.40.
+
+Incidents
+- After the run, status.digitalocean.com showed "Dec 13, 2026: No incidents reported today"
+  and all components operational.

@@ -21,15 +21,19 @@ to be there.
 | | |
 | --- | --- |
 | Cluster | DOKS `sfo2`, Kubernetes v1.37.2 (`1.37.2-do.1`), non-HA control plane |
-| Nodes | 2 x `c-4`; allocatable 3890m CPU and 6568236Ki memory each; Debian 13, kernel 6.12.113, containerd 2.3.6 |
+| Nodes | 2 x `c-4`; allocatable 3890m CPU and about 6.26 GiB memory each (6568236Ki / 6568228Ki); Debian 13, kernel 6.12.113, containerd 2.3.6 |
 | Storage | default class `do-block-storage` (`dobs.csi.digitalocean.com`, Immediate binding, Delete); CSI plugin v4.22.0; 15 attachable volumes per node |
-| Server image | `jasonte/cs7580fteam@sha256:541774e7…` (v0.1.5), confirmed as the running pod's image ID |
+| Server image | `jasonte/cs7580fteam@sha256:541774e7…` (v0.1.5); the running pod's `imageID` matched (see `snapshots/teardown.txt`), and so does the `Pulled` event in `d2-1/events.jsonl` |
 | Created | 08:02:25Z (API); both nodes Ready by 08:08:10Z |
 | Chart up | 08:19Z, after the runtime `fsGroup` patch (amendment 2) |
 | Experiments | E1 08:19:38–08:41:27Z, E2 08:41:36–09:12:57Z, D1 09:13:11–09:19:30Z, D2 09:19:46–09:31:57Z |
 | Deleted | PVs gone 09:32:40Z; cluster deleted ~09:32:50Z; node Droplets gone by 09:35:10Z |
 | Verified | 09:35:10Z through the DigitalOcean API: no cluster, no Droplets from the pool, no volumes, no load balancers |
-| Spend | about $0.40 at list prices (2 x c-4 for ~1.5 h; volumes under $0.01) |
+| Spend | about $0.40, estimated from list prices: c-4 at $0.125/h, 2 nodes for ~1.55 h; the control plane is free; volumes under $0.01 |
+| Incidents | DigitalOcean's status page listed no incident on 2026-12-13 (checked after the run) |
+
+The teardown times, API listings and price basis are recorded in
+[`results/snapshots/teardown.txt`](results/snapshots/teardown.txt).
 
 Full environment record: [`results/env.json`](results/env.json). Driver log:
 [`results/drive.log`](results/drive.log).
@@ -46,7 +50,8 @@ Every run succeeded. Milliseconds, nearest-rank percentiles.
 | PVC provisioning (created -> Bound) | 30 | 1504 | 2176 | 2285 | 3003 |
 | First job start (Job created -> pod running) | 30 | 10921 | 11923 | 12042 | 12421 |
 | of which volume attach after scheduling | 30 | 8115 | 8708 | 8715 | 8836 |
-| Later job start, same node, volume already attached | 60 | 4923 | 8782 | 9073 | 10022 |
+| Second job (`test`) start, same node, volume still attached | 30 | 7897 | 9073 | 9390 | 10022 |
+| Third job (`package`) start, same node, volume still attached | 30 | 4283 | 4895 | 4897 | 4923 |
 | Completion lag (container done -> Job deleted) | 90 | 2322 | 2525 | 2539 | 2579 |
 | Handoff (container done -> next Job created) | 60 | 2322 | 2536 | 2539 | 2578 |
 | Pipeline duration (submit -> response) | 30 | 40823 | 41271 | 41291 | 41297 |
@@ -60,9 +65,11 @@ Every run succeeded. Milliseconds, nearest-rank percentiles.
   PersistentVolumeClaims`), then waits ~8.1 s for the DigitalOcean volume to
   attach.
 - In E1 every later stage ran on the same node as the stage before, with the
-  volume still attached. Each later stage still took ~4.9 s p50 from scheduled
-  to running (up to 10 s). The harness does not see mount events, so that time
-  is not split further.
+  volume still attached and no attach wait. Scheduling took ~14 ms. Still, the
+  second job took 7.9 s p50 from creation to running (up to 10.0 s), and the
+  third took 4.3 s (up to 4.9 s). The harness does not see mount or kubelet
+  events, so these times are not split further, and the difference between the
+  two stages is not explained here.
 - Each stage boundary costs ~2.3 s between one container finishing and the next
   Job being created. That covers the executor's status poll, log capture and
   foreground delete.
@@ -74,28 +81,35 @@ Summary: [`results/e1/summary.json`](results/e1/summary.json).
 Closed loop, N workers submitting `linear3` back to back, 5-minute window from
 the moment all N workers have sent their first request.
 
-| N | completed in window | succeeded | failed | succeeded/min | duration p50 / p90 / max (s) | failure causes (all runs of the level) | stage moved to other node |
-| ---: | ---: | ---: | ---: | ---: | --- | --- | ---: |
-| 1 | 7 | 7 | 0 | 1.4 | 41.2 / 41.2 / 41.2 | none | 0 of 16 |
-| 2 | 20 | 8 | 12 | 1.6 | 40.7 / 42.3 / 42.3 | 6 x 409 AlreadyExists, 6 x 404 NotFound | 0 of 20 |
-| 4 | 31 | 26 | 5 | 5.2 | 41.2 / 41.3 / 45.2 | 3 x 409, 3 x 404 | 0 of 58 |
-| 8 | 45 | 41 | 4 | 8.2 | 49.3 / 85.6 / 136.5 | 2 x 409, 2 x 404 | 19 of 98 |
-| 16 | 50 | 35 | 15 | 7.0 | 73.4 / 176.0 / 383.6 | 8 x 409, 7 x 404 | 29 of 102 |
+| N | completed in window | completed/min (protocol throughput) | succeeded | failed | succeeded/min | duration p50 / p90 / max (s) | failure causes (all runs of the level) | stage moved to other node |
+| ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | ---: |
+| 1 | 7 | 1.4 | 7 | 0 | 1.4 | 41.2 / 41.2 / 41.2 | none | 0 of 16 |
+| 2 | 20 | 4.0 | 8 | 12 | 1.6 | 40.7 / 42.3 / 42.3 | 6 x 409 AlreadyExists, 6 x 404 NotFound | 0 of 20 |
+| 4 | 31 | 6.2 | 26 | 5 | 5.2 | 41.2 / 41.3 / 45.2 | 3 x 409, 3 x 404 | 0 of 58 |
+| 8 | 45 | 9.0 | 41 | 4 | 8.2 | 49.3 / 85.6 / 136.5 | 2 x 409, 2 x 404 | 19 of 98 |
+| 16 | 50 | 10.0 | 35 | 15 | 7.0 | 73.4 / 176.0 / 383.6 | 8 x 409, 7 x 404 | 29 of 102 |
 
 Durations and node moves are over successful runs. Failure causes come from
 the server's ERROR log lines (amendment 1).
 
-Throughput stops scaling at N = 8 and falls at N = 16. Three causes:
+Throughput as the protocol defines it (runs completed in the window per
+minute) keeps rising through N = 16, but well below linear: 10.0/min at
+N = 16, against 22.4 if each worker matched N = 1. Counting only successful
+runs, the rate peaks at N = 8 (8.2/min) and falls at N = 16 (7.0/min), because
+failures grow. The successful-run rate is the one a user of the system sees.
+Three things hold both rates back:
 
 1. **Job-name collisions fail pipelines from N = 2.** The executor names a Job
    `cicd-job-<job>-<System.currentTimeMillis()>`. Two runs that create the same
    stage's Job in the same millisecond get the same name. The second create
    fails with 409, its `finally` block deletes the first run's Job, and the
    first run fails with 404. In every window, each colliding name had both a
-   409 and a 404, so one collision failed two pipelines. At N = 2 the two
+   409 and a 404, so each collision failed at least two pipelines. At N = 16
+   one name was hit by three runs: two got 409, one got 404. At N = 2 the two
    workers started together and their runs took nearly the same time, so they
-   stayed in step: 10 of their 11 submit pairs were within 1.5 s of each
-   other, and 12 of 22 runs failed in 6 collisions. The barrier start makes this worse than random arrivals would.
+   stayed in step: 10 of their 11 submit pairs were within 1.52 s of each
+   other, and 12 of 22 runs failed in 6 collisions. The barrier start probably
+   makes this more frequent than random arrivals would. That was not measured.
    The name scheme cannot tell two pipelines apart when they advance in step.
 2. **Later stages can land on the other node.** The executor sets no node
    affinity, so nothing keeps a run's next stage on the node where its
@@ -189,8 +203,8 @@ protocol measures the shipped code.
    `generateName` or add the run id. Also, a failed create must not delete a
    Job the run does not own.
 2. A run's later stages are not pinned to the node holding its ReadWriteOnce
-   volume. Fix: after the first stage, add node affinity to that node, or use
-   a `ReadWriteOncePod`-aware design.
+   volume. Fix: give each later stage node affinity to the node where the
+   run's volume is attached (the previous stage's node).
 3. Workspace PVC names include only the run number. Fix: include the pipeline
    name or a unique run id.
 4. Losing the server leaves Jobs, PVCs and volumes behind. Fix: owner references
@@ -201,6 +215,42 @@ protocol measures the shipped code.
 6. Chart: a configurable pod security context (`fsGroup`) for the
    observability stack, a readiness probe for the server, and a persistent
    volume for MongoDB.
+
+## Deviations from the protocol
+
+All are disclosed above. They are collected here.
+
+- **Install** (amendment 2): the observability Deployments were patched with
+  `fsGroup` at runtime, and the rest of `drive.sh install` was run by hand.
+- **Throughput:** the table gives the protocol's completed-per-minute figure
+  and also a succeeded-per-minute figure. The scaling discussion uses both.
+- **D1 timing:** the drain started 11.5–12.5 s after the hold pod was running,
+  not 10 s.
+- **D2 drain start:** measured from the first eviction on the drained node,
+  because that node was already cordoned for steering. "Node A" is the
+  server's node at the start of each repetition: node `…3t6iui` in D2-1 and
+  node `…3t6iuv` in D2-2, since the server had moved in D2-1.
+- **Drain intervals:** computed from the committed events and submits as
+  described in Q3, not by `analyze.py`.
+- **Driver version:** the measurements ran with `drive.sh` as of `822478b`.
+  `779eb53` later changed only how `cmd_clean` passes object names to kubectl
+  (for shellcheck). The objects deleted and the flags are the same.
+
+## Known limits of the harness
+
+These did not affect the numbers above, but they matter for reuse.
+
+- `analyze.py` opens a new object incarnation on every `LIST` record. After a
+  watch re-list in the middle of a run, a Job could be split in two, and
+  intervals would be lost without a warning. No experiment slice here contains
+  a re-list, because the watch ran without errors.
+- `analyze.py runs` reports `overhead_ms` and completion lag for failed runs,
+  where they mean nothing. D1's negative overhead is an example.
+- `drive.sh` calls kubectl without `--request-timeout`, so a hung API call is
+  not bounded. `cmd_clean` and its PV-gone check treat a kubectl error as
+  "nothing left". Under `set -e`, a submit timeout in E1 or E2 exits before
+  the end mark and the cleanup. No wait timed out in this run (`drive.log`).
+- The drain intervals have no script in the repo.
 
 ## What these numbers will not support
 
@@ -218,7 +268,8 @@ results/
   d1-1/ d1-2/ d1-3/                          events.jsonl, submits.jsonl, summary.json
   d2-1/ d2-2/                                plus submits-after.jsonl, summary-after.json
   server-logs/server-pod-{1,2,3}.log         the server pod before D2-1, between D2-1 and D2-2, after D2-2
-  snapshots/                                 jobs/PVCs/PVs/VolumeAttachments after each drain, drain logs, install crash logs
+  snapshots/                                 jobs/PVCs/PVs/VolumeAttachments after each drain, drain logs, install crash logs,
+                                             teardown.txt (teardown, API checks, spend basis)
 ```
 
 Each experiment's `events.jsonl` is cut from the harness's full watch log
