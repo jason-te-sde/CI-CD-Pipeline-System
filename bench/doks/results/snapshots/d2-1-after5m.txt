@@ -1,0 +1,23 @@
+# d2-1-after5m 2026-12-13T09:25:12Z
+NAME                                    STATUS     COMPLETIONS   DURATION   AGE     CONTAINERS   IMAGES                                                                                SELECTOR
+job.batch/cicd-job-hold-1797153589597   Complete   1/1           2m13s      5m23s   job          alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab   batch.kubernetes.io/controller-uid=e4ff77ee-f034-4a8a-af9b-96a3d24837b9
+
+NAME                                          STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS       VOLUMEATTRIBUTESCLASS   AGE     VOLUMEMODE
+persistentvolumeclaim/pipeci-grafana-pvc      Bound    pvc-3018db7a-ca43-4e1c-9127-08bd2bc34f6f   1Gi        RWO            do-block-storage   <unset>                 76m     Filesystem
+persistentvolumeclaim/pipeci-loki-pvc         Bound    pvc-037839a2-a25a-4a11-b438-3c0859b07ddc   2Gi        RWO            do-block-storage   <unset>                 76m     Filesystem
+persistentvolumeclaim/pipeci-prometheus-pvc   Bound    pvc-88510bc0-c31c-4e2e-877d-215a1f860372   2Gi        RWO            do-block-storage   <unset>                 76m     Filesystem
+persistentvolumeclaim/pipeci-tempo-pvc        Bound    pvc-e1580d5d-c2e3-4466-ba15-ea8e90b85731   2Gi        RWO            do-block-storage   <unset>                 76m     Filesystem
+persistentvolumeclaim/workspace-run-4         Bound    pvc-d17694d3-03d2-40fc-b136-f9457306f6a9   1Gi        RWO            do-block-storage   <unset>                 5m23s   Filesystem
+
+NAME                                                        CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS   CLAIM                           STORAGECLASS       VOLUMEATTRIBUTESCLASS   REASON   AGE     VOLUMEMODE
+persistentvolume/pvc-037839a2-a25a-4a11-b438-3c0859b07ddc   2Gi        RWO            Delete           Bound    default/pipeci-loki-pvc         do-block-storage   <unset>                          74m     Filesystem
+persistentvolume/pvc-3018db7a-ca43-4e1c-9127-08bd2bc34f6f   1Gi        RWO            Delete           Bound    default/pipeci-grafana-pvc      do-block-storage   <unset>                          74m     Filesystem
+persistentvolume/pvc-88510bc0-c31c-4e2e-877d-215a1f860372   2Gi        RWO            Delete           Bound    default/pipeci-prometheus-pvc   do-block-storage   <unset>                          74m     Filesystem
+persistentvolume/pvc-d17694d3-03d2-40fc-b136-f9457306f6a9   1Gi        RWO            Delete           Bound    default/workspace-run-4         do-block-storage   <unset>                          5m22s   Filesystem
+persistentvolume/pvc-e1580d5d-c2e3-4466-ba15-ea8e90b85731   2Gi        RWO            Delete           Bound    default/pipeci-tempo-pvc        do-block-storage   <unset>                          74m     Filesystem
+
+NAME                                                                                                   ATTACHER                    PV                                         NODE                 ATTACHED   AGE
+volumeattachment.storage.k8s.io/csi-03f9c6afbcb5af5da0e2027a9aa2ad563b432e104cc35c3a6a35c55e95883521   dobs.csi.digitalocean.com   pvc-3018db7a-ca43-4e1c-9127-08bd2bc34f6f   pipeci-pool-3t6iuv   true       4m41s
+volumeattachment.storage.k8s.io/csi-29d11a2fca3cc94c1d609df30569d24457380091005e1783cf99d06588cc0ae7   dobs.csi.digitalocean.com   pvc-88510bc0-c31c-4e2e-877d-215a1f860372   pipeci-pool-3t6iuv   true       4m42s
+volumeattachment.storage.k8s.io/csi-5d9e54b89e481a46d74fb37cf3c5322c85a63567f30463f0edd1e591c46ac628   dobs.csi.digitalocean.com   pvc-037839a2-a25a-4a11-b438-3c0859b07ddc   pipeci-pool-3t6iuv   true       4m41s
+volumeattachment.storage.k8s.io/csi-d53d11f0d9ea538ca61692f1e092cf1184b91a48f3b42e0649b723f50692926f   dobs.csi.digitalocean.com   pvc-e1580d5d-c2e3-4466-ba15-ea8e90b85731   pipeci-pool-3t6iuv   true       4m42s

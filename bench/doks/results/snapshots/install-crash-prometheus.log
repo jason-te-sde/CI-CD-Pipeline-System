@@ -1,0 +1,7 @@
+time=2026-12-13T08:16:49.383Z level=INFO source=main.go:1840 msg="updated GOGC" old=100 new=75
+time=2026-12-13T08:16:49.383Z level=INFO source=main.go:863 msg="Leaving GOMAXPROCS=4: CPU quota undefined" component=automaxprocs
+time=2026-12-13T08:16:49.383Z level=INFO source=memlimit.go:177 msg="GOMEMLIMIT is updated" component=automemlimit package=github.com/KimMachineGun/automemlimit/memlimit GOMEMLIMIT=7500006604 previous=9223372036854775807
+time=2026-12-13T08:16:49.383Z level=INFO source=main.go:972 msg="Starting Prometheus Server" mode=server version="(version=3.17.0, branch=HEAD, revision=09044a3c117f4690a75518ae0ef591a9c7181939)"
+time=2026-12-13T08:16:49.384Z level=INFO source=main.go:977 msg="operational information" build_context="(go=go1.27.4, platform=linux/amd64, user=root@3af7b7cf674a, date=20261211-08:25:24, tags=netgo,builtinassets)" host_details="(Linux 6.12.113+deb13-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.113-1 (2026-10-15) x86_64 pipeci-prometheus-6d446646cb-rq8f7 (none))" fd_limits="(soft=1073741816, hard=1073741816)" vm_limits="(soft=unlimited, hard=unlimited)"
+time=2026-12-13T08:16:49.384Z level=ERROR source=query_logger.go:138 msg="Error opening query log file" component=activeQueryTracker file=/prometheus/queries.active err="open /prometheus/queries.active: permission denied"
+time=2026-12-13T08:16:49.384Z level=ERROR source=main.go:1070 msg="failed to initialize active query tracker" err="create mmap-ed active query log: open /prometheus/queries.active: permission denied"

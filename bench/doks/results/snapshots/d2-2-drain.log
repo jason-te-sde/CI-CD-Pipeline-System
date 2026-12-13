@@ -1,0 +1,34 @@
+node/pipeci-pool-3t6iuv already cordoned
+Warning: ignoring DaemonSet-managed Pods: default/pipeci-bench-prepull-kf24m, kube-system/cilium-vjqfd, kube-system/csi-do-node-hnjgc, kube-system/do-node-agent-qst29, kube-system/doks-telemetry-config-reloader-lzslm
+evicting pod kube-system/konnectivity-agent-7ffb9479d4-s9khl
+evicting pod default/pipeci-cicd-server-5bbddf8f78-42xg9
+evicting pod default/pipeci-tempo-778767f59c-fcqsr
+evicting pod default/pipeci-grafana-5cc974b48c-r5fnj
+evicting pod default/pipeci-loki-68685c7597-wvj96
+evicting pod default/pipeci-mongo-77bcdb8f5f-lsnp8
+evicting pod default/pipeci-otel-collector-79858fcf79-t7z27
+evicting pod default/pipeci-prometheus-66b6bdfc6-ghb9t
+evicting pod kube-system/hubble-relay-657b6f4f95-8xhgd
+evicting pod kube-system/coredns-69d4d7b45f-jmd2g
+evicting pod kube-system/coredns-69d4d7b45f-plmft
+evicting pod kube-system/hubble-ui-6847f97485-57bkl
+evicting pod kube-system/konnectivity-agent-7ffb9479d4-pdd7f
+error when evicting pods/"coredns-69d4d7b45f-plmft" -n "kube-system" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"konnectivity-agent-7ffb9479d4-pdd7f" -n "kube-system" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+pod/pipeci-prometheus-66b6bdfc6-ghb9t evicted
+pod/pipeci-otel-collector-79858fcf79-t7z27 evicted
+pod/hubble-relay-657b6f4f95-8xhgd evicted
+I1213 01:26:51.359115   45129 request.go:752] "Waited before sending request" delay="1.182048875s" reason="client-side throttling, not priority and fairness" verb="GET" URL="https://84de4f14-7828-4181-9d3a-800e320919fc.k8s.ondigitalocean.com/api/v1/namespaces/kube-system/pods/coredns-69d4d7b45f-jmd2g"
+pod/coredns-69d4d7b45f-jmd2g evicted
+pod/hubble-ui-6847f97485-57bkl evicted
+pod/pipeci-loki-68685c7597-wvj96 evicted
+pod/pipeci-grafana-5cc974b48c-r5fnj evicted
+pod/pipeci-mongo-77bcdb8f5f-lsnp8 evicted
+pod/pipeci-tempo-778767f59c-fcqsr evicted
+pod/pipeci-cicd-server-5bbddf8f78-42xg9 evicted
+evicting pod kube-system/coredns-69d4d7b45f-plmft
+evicting pod kube-system/konnectivity-agent-7ffb9479d4-pdd7f
+pod/coredns-69d4d7b45f-plmft evicted
+pod/konnectivity-agent-7ffb9479d4-s9khl evicted
+pod/konnectivity-agent-7ffb9479d4-pdd7f evicted
+node/pipeci-pool-3t6iuv drained

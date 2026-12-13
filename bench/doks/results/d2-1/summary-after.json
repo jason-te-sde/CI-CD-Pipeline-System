@@ -1,0 +1,56 @@
+[
+  {
+    "run_no": 1,
+    "ok": true,
+    "cause": null,
+    "submit_to_pvc_ms": 1237.0,
+    "pvc_provision_ms": 2236.5,
+    "pipeline_start_ms": 12872.2,
+    "duration_ms": 42925.1,
+    "overhead_ms": 32437.9,
+    "jobs": [
+      {
+        "label": "build",
+        "node": "pipeci-pool-3t6iuv",
+        "exit": "0",
+        "job_start_ms": 11437.9,
+        "sched_ms": 2041.6,
+        "sched_to_running_ms": 9396.3,
+        "attach_wait_ms": 7977.1,
+        "attach_reused": false,
+        "run_ms": 3667.7,
+        "completion_lag_ms": 2285.2,
+        "handoff_ms": null,
+        "same_node_as_prev": null
+      },
+      {
+        "label": "test",
+        "node": "pipeci-pool-3t6iuv",
+        "exit": "0",
+        "job_start_ms": 8202.0,
+        "sched_ms": 11.6,
+        "sched_to_running_ms": 8190.4,
+        "attach_wait_ms": 0,
+        "attach_reused": true,
+        "run_ms": 3505.0,
+        "completion_lag_ms": 2085.6,
+        "handoff_ms": 2340.8,
+        "same_node_as_prev": true
+      },
+      {
+        "label": "package",
+        "node": "pipeci-pool-3t6iuv",
+        "exit": "0",
+        "job_start_ms": 4612.4,
+        "sched_ms": 20.1,
+        "sched_to_running_ms": 4592.2,
+        "attach_wait_ms": 0,
+        "attach_reused": true,
+        "run_ms": 3314.5,
+        "completion_lag_ms": 2300.2,
+        "handoff_ms": 2109.6,
+        "same_node_as_prev": true
+      }
+    ]
+  }
+]

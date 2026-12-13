@@ -1,0 +1,112 @@
+{
+  "e2-n4": {
+    "workers": 4,
+    "window_s": 300.0,
+    "window_start_ns": 2710099658268,
+    "completed": 31,
+    "ok": 26,
+    "failed": 5,
+    "per_min": 6.2,
+    "ok_per_min": 5.2,
+    "runs": {
+      "runs_total": 35,
+      "runs_used": 29,
+      "failures_by_cause": {
+        "job-deleted-404": 3,
+        "job-name-conflict-409": 3
+      },
+      "pipeline_start_ms": {
+        "n": 29,
+        "p50": 10923.9,
+        "p90": 12080.2,
+        "p95": 12305.2,
+        "max": 12739.1
+      },
+      "submit_to_pvc_ms": {
+        "n": 29,
+        "p50": 28.2,
+        "p90": 42.2,
+        "p95": 59.9,
+        "max": 85.5
+      },
+      "pvc_provision_ms": {
+        "n": 29,
+        "p50": 1562.2,
+        "p90": 2257.7,
+        "p95": 2434.5,
+        "max": 2604.4
+      },
+      "job_start_ms": {
+        "n": 87,
+        "p50": 7785.1,
+        "p90": 11134.4,
+        "p95": 11494.5,
+        "max": 12700.9
+      },
+      "job_start_first_ms": {
+        "n": 29,
+        "p50": 10858.7,
+        "p90": 11952.4,
+        "p95": 12258.5,
+        "max": 12700.9
+      },
+      "job_start_same_node_ms": {
+        "n": 58,
+        "p50": 4620.4,
+        "p90": 8915.4,
+        "p95": 9542.3,
+        "max": 10976.1
+      },
+      "job_start_cross_node_ms": {
+        "n": 0
+      },
+      "sched_ms": {
+        "n": 87,
+        "p50": 14.3,
+        "p90": 1949.4,
+        "p95": 2070.6,
+        "max": 2563.4
+      },
+      "attach_wait_first_ms": {
+        "n": 29,
+        "p50": 7863.9,
+        "p90": 8535.5,
+        "p95": 8541.2,
+        "max": 8849.9
+      },
+      "attach_wait_cross_node_ms": {
+        "n": 0
+      },
+      "completion_lag_ms": {
+        "n": 87,
+        "p50": 2372.2,
+        "p90": 2537.1,
+        "p95": 2547.5,
+        "max": 2560.4
+      },
+      "handoff_ms": {
+        "n": 58,
+        "p50": 2371.7,
+        "p90": 2527.9,
+        "p95": 2550.4,
+        "max": 2557.9
+      },
+      "duration_ms": {
+        "n": 29,
+        "p50": 41171.2,
+        "p90": 41275.6,
+        "p95": 43243.2,
+        "max": 45166.4
+      },
+      "overhead_ms": {
+        "n": 29,
+        "p50": 30225.3,
+        "p90": 30897.2,
+        "p95": 32343.1,
+        "max": 33468.5
+      },
+      "cross_node_transitions": 0,
+      "same_node_transitions": 58
+    }
+  }
+}

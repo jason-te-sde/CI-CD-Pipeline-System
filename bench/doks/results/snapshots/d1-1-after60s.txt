@@ -1,0 +1,18 @@
+# d1-1-after60s 2026-12-13T09:15:20Z
+NAME                                          STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS       VOLUMEATTRIBUTESCLASS   AGE   VOLUMEMODE
+persistentvolumeclaim/pipeci-grafana-pvc      Bound    pvc-3018db7a-ca43-4e1c-9127-08bd2bc34f6f   1Gi        RWO            do-block-storage   <unset>                 66m   Filesystem
+persistentvolumeclaim/pipeci-loki-pvc         Bound    pvc-037839a2-a25a-4a11-b438-3c0859b07ddc   2Gi        RWO            do-block-storage   <unset>                 66m   Filesystem
+persistentvolumeclaim/pipeci-prometheus-pvc   Bound    pvc-88510bc0-c31c-4e2e-877d-215a1f860372   2Gi        RWO            do-block-storage   <unset>                 66m   Filesystem
+persistentvolumeclaim/pipeci-tempo-pvc        Bound    pvc-e1580d5d-c2e3-4466-ba15-ea8e90b85731   2Gi        RWO            do-block-storage   <unset>                 66m   Filesystem
+
+NAME                                                        CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS   CLAIM                           STORAGECLASS       VOLUMEATTRIBUTESCLASS   REASON   AGE   VOLUMEMODE
+persistentvolume/pvc-037839a2-a25a-4a11-b438-3c0859b07ddc   2Gi        RWO            Delete           Bound    default/pipeci-loki-pvc         do-block-storage   <unset>                          64m   Filesystem
+persistentvolume/pvc-3018db7a-ca43-4e1c-9127-08bd2bc34f6f   1Gi        RWO            Delete           Bound    default/pipeci-grafana-pvc      do-block-storage   <unset>                          64m   Filesystem
+persistentvolume/pvc-88510bc0-c31c-4e2e-877d-215a1f860372   2Gi        RWO            Delete           Bound    default/pipeci-prometheus-pvc   do-block-storage   <unset>                          64m   Filesystem
+persistentvolume/pvc-e1580d5d-c2e3-4466-ba15-ea8e90b85731   2Gi        RWO            Delete           Bound    default/pipeci-tempo-pvc        do-block-storage   <unset>                          64m   Filesystem
+
+NAME                                                                                                   ATTACHER                    PV                                         NODE                 ATTACHED   AGE
+volumeattachment.storage.k8s.io/csi-4991ea44cfa68fbcba9b06cb7cfeff2a27d5851bb459ddbf5aa9042575b710d3   dobs.csi.digitalocean.com   pvc-3018db7a-ca43-4e1c-9127-08bd2bc34f6f   pipeci-pool-3t6iui   true       64m
+volumeattachment.storage.k8s.io/csi-ae972d6dc8f844d5f4d00f0969ada81f3141eeae0ff2a0c4f03cc77d0d31c960   dobs.csi.digitalocean.com   pvc-037839a2-a25a-4a11-b438-3c0859b07ddc   pipeci-pool-3t6iui   true       64m
+volumeattachment.storage.k8s.io/csi-c75d6b7f75c023052c7f94334768689fc2fd8a169ad365ce8324fa93214160fc   dobs.csi.digitalocean.com   pvc-88510bc0-c31c-4e2e-877d-215a1f860372   pipeci-pool-3t6iui   true       64m
+volumeattachment.storage.k8s.io/csi-f234dff09e39e0ca074eba6137cd6fc478b90f65737c63c93164d067dd356f9c   dobs.csi.digitalocean.com   pvc-e1580d5d-c2e3-4466-ba15-ea8e90b85731   pipeci-pool-3t6iui   true       64m

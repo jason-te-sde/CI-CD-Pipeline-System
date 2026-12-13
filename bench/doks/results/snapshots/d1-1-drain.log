@@ -1,0 +1,19 @@
+node/pipeci-pool-3t6iuv cordoned
+Warning: ignoring DaemonSet-managed Pods: default/pipeci-bench-prepull-kf24m, kube-system/cilium-vjqfd, kube-system/csi-do-node-hnjgc, kube-system/do-node-agent-qst29, kube-system/doks-telemetry-config-reloader-lzslm
+evicting pod kube-system/konnectivity-agent-7ffb9479d4-tml9q
+evicting pod kube-system/hubble-ui-6847f97485-gmb2v
+evicting pod kube-system/konnectivity-agent-7ffb9479d4-929vq
+evicting pod kube-system/coredns-69d4d7b45f-9sjk5
+evicting pod kube-system/hubble-relay-657b6f4f95-8m2wt
+evicting pod default/cicd-job-hold-1797153193733-nccj4
+error when evicting pods/"konnectivity-agent-7ffb9479d4-929vq" -n "kube-system" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+pod/hubble-relay-657b6f4f95-8m2wt evicted
+pod/hubble-ui-6847f97485-gmb2v evicted
+pod/coredns-69d4d7b45f-9sjk5 evicted
+evicting pod kube-system/konnectivity-agent-7ffb9479d4-929vq
+error when evicting pods/"konnectivity-agent-7ffb9479d4-929vq" -n "kube-system" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod kube-system/konnectivity-agent-7ffb9479d4-929vq
+pod/cicd-job-hold-1797153193733-nccj4 evicted
+pod/konnectivity-agent-7ffb9479d4-tml9q evicted
+pod/konnectivity-agent-7ffb9479d4-929vq evicted
+node/pipeci-pool-3t6iuv drained

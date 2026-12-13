@@ -1,0 +1,2 @@
+{"kind":"submit","tag":"d2-1","worker":0,"seq":1,"ticket":1,"t_submit":4359353050799,"wall_submit":1797153589598389528,"status":null,"error":"RemoteDisconnected('Remote end closed connection without response')","run_no":null,"ok":false,"failures":[],"pvc":null,"t_response":4382727263701,"t":4382727267613,"wall":1797153612972606721}
+{"kind":"harness","type":"submit-end","name":"d2-1","state":{"workers_still_running":0},"t":4382727470359,"wall":1797153612972809264}

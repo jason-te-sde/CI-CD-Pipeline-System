@@ -1,0 +1,5 @@
+node/pipeci-pool-3t6iuv cordoned
+Warning: ignoring DaemonSet-managed Pods: default/pipeci-bench-prepull-kf24m, kube-system/cilium-vjqfd, kube-system/csi-do-node-hnjgc, kube-system/do-node-agent-qst29, kube-system/doks-telemetry-config-reloader-lzslm
+evicting pod default/cicd-job-hold-1797153449503-stltt
+pod/cicd-job-hold-1797153449503-stltt evicted
+node/pipeci-pool-3t6iuv drained

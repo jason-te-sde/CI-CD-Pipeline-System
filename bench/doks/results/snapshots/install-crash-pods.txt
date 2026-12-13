@@ -1,0 +1,8 @@
+NAME                                     READY   STATUS             RESTARTS        AGE   IP             NODE                 NOMINATED NODE   READINESS GATES
+pipeci-cicd-server-5bbddf8f78-xzpnt      1/1     Running            0               10m   10.121.0.230   pipeci-pool-3t6iui   <none>           <none>
+pipeci-grafana-7cf5498b77-pjn4n          0/1     CrashLoopBackOff   6 (117s ago)    10m   10.121.0.143   pipeci-pool-3t6iui   <none>           <none>
+pipeci-loki-66f57f6cd-g7rsh              0/1     CrashLoopBackOff   6 (2m12s ago)   10m   10.121.0.242   pipeci-pool-3t6iui   <none>           <none>
+pipeci-mongo-77bcdb8f5f-vrmp2            1/1     Running            0               10m   10.121.0.246   pipeci-pool-3t6iui   <none>           <none>
+pipeci-otel-collector-79858fcf79-wg8lw   1/1     Running            0               10m   10.121.0.150   pipeci-pool-3t6iui   <none>           <none>
+pipeci-prometheus-6d446646cb-rq8f7       0/1     CrashLoopBackOff   6 (119s ago)    10m   10.121.0.183   pipeci-pool-3t6iui   <none>           <none>
+pipeci-tempo-dcfdb95c4-t8sxg             0/1     CrashLoopBackOff   6 (2m18s ago)   10m   10.121.0.169   pipeci-pool-3t6iui   <none>           <none>

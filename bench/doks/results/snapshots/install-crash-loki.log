@@ -1,0 +1,17 @@
+mkdir /loki/rules: permission denied
+error initialising module: ruler-storage
+github.com/grafana/dskit/modules.(*Manager).initModule
+	/src/loki/vendor/github.com/grafana/dskit/modules/modules.go:138
+github.com/grafana/dskit/modules.(*Manager).InitModuleServices
+	/src/loki/vendor/github.com/grafana/dskit/modules/modules.go:108
+github.com/grafana/loki/v3/pkg/loki.(*Loki).Run
+	/src/loki/pkg/loki/loki.go:565
+main.main
+	/src/loki/cmd/loki/main.go:149
+runtime.main
+	/usr/local/go/src/runtime/proc.go:290
+runtime.goexit
+	/usr/local/go/src/runtime/asm_amd64.s:1771
+level=info ts=2026-12-13T08:16:36.598910382Z caller=main.go:146 msg="Starting Loki" version="(version=3.7.11, branch=release-3.7.x, revision=56f8c86a)"
+level=info ts=2026-12-13T08:16:36.599016555Z caller=main.go:147 msg="Loading configuration file" filename=/etc/loki/loki-config.yaml
+level=error ts=2026-12-13T08:16:36.601359057Z caller=log.go:223 msg="error running loki" err="mkdir /loki/rules: permission denied\nerror initialising module: ruler-storage\ngithub.com/grafana/dskit/modules.(*Manager).initModule\n\t/src/loki/vendor/github.com/grafana/dskit/modules/modules.go:138\ngithub.com/grafana/dskit/modules.(*Manager).InitModuleServices\n\t/src/loki/vendor/github.com/grafana/dskit/modules/modules.go:108\ngithub.com/grafana/loki/v3/pkg/loki.(*Loki).Run\n\t/src/loki/pkg/loki/loki.go:565\nmain.main\n\t/src/loki/cmd/loki/main.go:149\nruntime.main\n\t/usr/local/go/src/runtime/proc.go:290\nruntime.goexit\n\t/usr/local/go/src/runtime/asm_amd64.s:1771"

@@ -1,0 +1,20 @@
+pipeline:
+  name: doks-drain
+  description: a long first job so a node can be drained under it
+
+stages:
+  - hold
+  - check
+
+hold:
+  stage: hold
+  image: alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
+  script:
+    - date +%s > /workspace/marker
+    - sleep 120
+
+check:
+  stage: check
+  image: alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
+  script:
+    - test -s /workspace/marker
