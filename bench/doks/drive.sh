@@ -134,8 +134,9 @@ cmd_clean() {
     return 0
   fi
   log "clean $label: leftover $(echo "$jobs $pvcs" | xargs)"
-  [[ -n "$jobs" ]] && kubectl delete $jobs --cascade=foreground --timeout=120s >/dev/null
-  [[ -n "$pvcs" ]] && kubectl delete $pvcs --timeout=120s >/dev/null
+  # One object name per line; xargs passes each as its own argument.
+  [[ -n "$jobs" ]] && printf '%s\n' "$jobs" | xargs kubectl delete --cascade=foreground --timeout=120s >/dev/null
+  [[ -n "$pvcs" ]] && printf '%s\n' "$pvcs" | xargs kubectl delete --timeout=120s >/dev/null
   wait_for 300 "workspace PVs gone after clean $label" \
     sh -c "! kubectl get pv -o jsonpath='{range .items[*]}{.spec.claimRef.name}{\"\\n\"}{end}' | grep -q '^workspace-'"
   log "clean $label: done"
