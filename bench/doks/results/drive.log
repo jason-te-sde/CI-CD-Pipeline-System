@@ -1,0 +1,99 @@
+2026-12-13T08:08:27Z cluster pipeci-doks 84de4f14 created 08:02:25Z (DO API); both nodes Ready by 08:08:10Z (first kubectl check)
+2026-12-13T08:08:27Z install: chart pods go to pipeci-pool-3t6iui, pipeci-pool-3t6iuv cordoned during install
+2026-12-13T08:18:49Z install: helm --wait timed out; prometheus/loki/tempo/grafana CrashLoopBackOff (permission denied on DO block storage volume). Patched fsGroup (65534/10001/10001/472) at runtime; amendment 2
+2026-12-13T08:19:07Z install: prepull done, harness ready on pipeci-pool-3t6iui, pipeci-pool-3t6iuv uncordoned (manual continuation of drive.sh install)
+NAME                                     READY   STATUS    RESTARTS   AGE   IP             NODE                 NOMINATED NODE   READINESS GATES
+pipeci-bench                             1/1     Running   0          6s    10.121.0.132   pipeci-pool-3t6iui   <none>           <none>
+pipeci-bench-prepull-fmzgr               1/1     Running   0          10s   10.121.0.160   pipeci-pool-3t6iui   <none>           <none>
+pipeci-bench-prepull-kf24m               1/1     Running   0          10s   10.121.0.81    pipeci-pool-3t6iuv   <none>           <none>
+pipeci-cicd-server-5bbddf8f78-xzpnt      1/1     Running   0          10m   10.121.0.230   pipeci-pool-3t6iui   <none>           <none>
+pipeci-grafana-5cc974b48c-5z4vr          1/1     Running   0          18s   10.121.0.243   pipeci-pool-3t6iui   <none>           <none>
+pipeci-loki-68685c7597-v2pgj             1/1     Running   0          19s   10.121.0.159   pipeci-pool-3t6iui   <none>           <none>
+pipeci-mongo-77bcdb8f5f-vrmp2            1/1     Running   0          10m   10.121.0.246   pipeci-pool-3t6iui   <none>           <none>
+pipeci-otel-collector-79858fcf79-wg8lw   1/1     Running   0          10m   10.121.0.150   pipeci-pool-3t6iui   <none>           <none>
+pipeci-prometheus-66b6bdfc6-rw4rj        1/1     Running   0          19s   10.121.0.216   pipeci-pool-3t6iui   <none>           <none>
+pipeci-tempo-778767f59c-kd6zh            1/1     Running   0          19s   10.121.0.213   pipeci-pool-3t6iui   <none>           <none>
+2026-12-13T08:19:38Z clean e1-before: nothing left over
+2026-12-13T08:19:39Z submit e1 started (linear3.yaml --workers 1 --count 32 --timeout 900 --drain-timeout 2700)
+2026-12-13T08:41:26Z submit e1 finished: 32 requests
+2026-12-13T08:41:27Z clean e1-after: nothing left over
+2026-12-13T08:41:36Z clean e2-n1-before: nothing left over
+2026-12-13T08:41:37Z collected harness data into raw/after-e1
+2026-12-13T08:41:37Z submit e2-n1 started (linear3.yaml --workers 1 --duration 300 --timeout 900 --drain-timeout 600)
+2026-12-13T08:47:02Z submit e2-n1 finished: 8 requests
+2026-12-13T08:47:03Z clean e2-n1-after: nothing left over
+2026-12-13T08:47:03Z clean e2-n2-before: nothing left over
+2026-12-13T08:47:04Z submit e2-n2 started (linear3.yaml --workers 2 --duration 300 --timeout 900 --drain-timeout 600)
+2026-12-13T08:52:19Z submit e2-n2 finished: 22 requests
+2026-12-13T08:52:20Z clean e2-n2-after: nothing left over
+2026-12-13T08:52:20Z clean e2-n4-before: nothing left over
+2026-12-13T08:52:22Z submit e2-n4 started (linear3.yaml --workers 4 --duration 300 --timeout 900 --drain-timeout 600)
+2026-12-13T08:57:57Z submit e2-n4 finished: 35 requests
+2026-12-13T08:57:58Z clean e2-n4-after: nothing left over
+2026-12-13T08:57:59Z clean e2-n8-before: nothing left over
+2026-12-13T08:58:00Z submit e2-n8 started (linear3.yaml --workers 8 --duration 300 --timeout 900 --drain-timeout 600)
+2026-12-13T09:04:24Z submit e2-n8 finished: 53 requests
+2026-12-13T09:04:25Z clean e2-n8-after: nothing left over
+2026-12-13T09:04:25Z clean e2-n16-before: nothing left over
+2026-12-13T09:04:26Z submit e2-n16 started (linear3.yaml --workers 16 --duration 300 --timeout 900 --drain-timeout 600)
+2026-12-13T09:12:56Z submit e2-n16 finished: 66 requests
+2026-12-13T09:12:57Z clean e2-n16-after: nothing left over
+2026-12-13T09:13:10Z collected harness data into raw/pre-d
+2026-12-13T09:13:11Z d1-1: server on pipeci-pool-3t6iui, drain target pipeci-pool-3t6iuv
+2026-12-13T09:13:12Z clean d1-1-before: nothing left over
+2026-12-13T09:13:13Z submit d1-1 started (drain.yaml --workers 1 --count 1 --timeout 900 --drain-timeout 900)
+2026-12-13T09:13:36Z d1-1: draining pipeci-pool-3t6iuv
+2026-12-13T09:14:19Z d1-1: drain returned
+2026-12-13T09:14:19Z submit d1-1 finished: 1 requests
+2026-12-13T09:15:21Z snapshot d1-1-after60s: 0 cicd Jobs, 0 workspace PVCs
+2026-12-13T09:15:22Z clean d1-1-after: nothing left over
+2026-12-13T09:15:23Z d1-2: server on pipeci-pool-3t6iui, drain target pipeci-pool-3t6iuv
+2026-12-13T09:15:23Z clean d1-2-before: nothing left over
+2026-12-13T09:15:25Z submit d1-2 started (drain.yaml --workers 1 --count 1 --timeout 900 --drain-timeout 900)
+2026-12-13T09:15:49Z d1-2: draining pipeci-pool-3t6iuv
+2026-12-13T09:16:22Z d1-2: drain returned
+2026-12-13T09:16:23Z submit d1-2 finished: 1 requests
+2026-12-13T09:17:25Z snapshot d1-2-after60s: 0 cicd Jobs, 0 workspace PVCs
+2026-12-13T09:17:26Z clean d1-2-after: nothing left over
+2026-12-13T09:17:27Z d1-3: server on pipeci-pool-3t6iui, drain target pipeci-pool-3t6iuv
+2026-12-13T09:17:27Z clean d1-3-before: nothing left over
+2026-12-13T09:17:29Z submit d1-3 started (drain.yaml --workers 1 --count 1 --timeout 900 --drain-timeout 900)
+2026-12-13T09:17:54Z d1-3: draining pipeci-pool-3t6iuv
+2026-12-13T09:18:27Z d1-3: drain returned
+2026-12-13T09:18:27Z submit d1-3 finished: 1 requests
+2026-12-13T09:19:29Z snapshot d1-3-after60s: 0 cicd Jobs, 0 workspace PVCs
+2026-12-13T09:19:30Z clean d1-3-after: nothing left over
+2026-12-13T09:19:32Z collected harness data into raw/after-d1
+2026-12-13T09:19:34Z collected harness data into raw/before-move-to-pipeci-pool-3t6iuv-091933
+2026-12-13T09:19:46Z harness ready on pipeci-pool-3t6iuv
+2026-12-13T09:19:46Z d2-1: server on pipeci-pool-3t6iui, drain target pipeci-pool-3t6iui, job pod and harness on pipeci-pool-3t6iuv
+2026-12-13T09:19:47Z collected harness data into raw/before-d2-1
+2026-12-13T09:19:47Z clean d2-1-before: nothing left over
+2026-12-13T09:19:49Z submit d2-1 started (drain.yaml --workers 1 --count 1 --timeout 900 --drain-timeout 900)
+2026-12-13T09:20:01Z d2-1: hold pod on pipeci-pool-3t6iuv
+2026-12-13T09:20:11Z d2-1: draining pipeci-pool-3t6iui
+2026-12-13T09:20:49Z d2-1: drain returned
+2026-12-13T09:20:49Z d2-1: new server pod ready
+2026-12-13T09:20:50Z submit d2-1 finished: 1 requests
+2026-12-13T09:25:13Z snapshot d2-1-after5m: 1 cicd Jobs, 1 workspace PVCs
+2026-12-13T09:25:13Z submit d2-1-after started (linear3.yaml --workers 1 --count 1 --timeout 900 --drain-timeout 900)
+2026-12-13T09:25:58Z submit d2-1-after finished: 1 requests
+2026-12-13T09:25:59Z clean d2-1-after: leftover job.batch/cicd-job-hold-1797153589597 persistentvolumeclaim/workspace-run-4
+2026-12-13T09:26:13Z clean d2-1-after: done
+2026-12-13T09:26:15Z collected harness data into raw/before-move-to-pipeci-pool-3t6iui-092614
+2026-12-13T09:26:23Z harness ready on pipeci-pool-3t6iui
+2026-12-13T09:26:23Z d2-2: server on pipeci-pool-3t6iuv, drain target pipeci-pool-3t6iuv, job pod and harness on pipeci-pool-3t6iui
+2026-12-13T09:26:24Z collected harness data into raw/before-d2-2
+2026-12-13T09:26:24Z clean d2-2-before: nothing left over
+2026-12-13T09:26:26Z submit d2-2 started (drain.yaml --workers 1 --count 1 --timeout 900 --drain-timeout 900)
+2026-12-13T09:26:38Z d2-2: hold pod on pipeci-pool-3t6iui
+2026-12-13T09:26:48Z d2-2: draining pipeci-pool-3t6iuv
+2026-12-13T09:27:25Z d2-2: drain returned
+2026-12-13T09:27:26Z d2-2: new server pod ready
+2026-12-13T09:27:27Z submit d2-2 finished: 1 requests
+2026-12-13T09:31:49Z snapshot d2-2-after5m: 1 cicd Jobs, 1 workspace PVCs
+2026-12-13T09:31:49Z submit d2-2-after started (linear3.yaml --workers 1 --count 1 --timeout 900 --drain-timeout 900)
+2026-12-13T09:31:53Z submit d2-2-after finished: 1 requests
+2026-12-13T09:31:54Z clean d2-2-after: leftover job.batch/cicd-job-hold-1797153986448 persistentvolumeclaim/workspace-run-1
+2026-12-13T09:31:57Z clean d2-2-after: done
+2026-12-13T09:31:58Z collected harness data into raw/final

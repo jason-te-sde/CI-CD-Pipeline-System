@@ -1,0 +1,28 @@
+[
+  {
+    "run_no": 2,
+    "ok": false,
+    "cause": "job-failed",
+    "submit_to_pvc_ms": 40.7,
+    "pvc_provision_ms": 1353.8,
+    "pipeline_start_ms": 12597.0,
+    "duration_ms": 26403.8,
+    "overhead_ms": -16465.6,
+    "jobs": [
+      {
+        "label": "hold",
+        "node": "pipeci-pool-3t6iuv",
+        "exit": "137",
+        "job_start_ms": 12537.0,
+        "sched_ms": 1335.0,
+        "sched_to_running_ms": 11202.0,
+        "attach_wait_ms": 9485.0,
+        "attach_reused": false,
+        "run_ms": 42869.4,
+        "completion_lag_ms": 991.2,
+        "handoff_ms": null,
+        "same_node_as_prev": null
+      }
+    ]
+  }
+]

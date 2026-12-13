@@ -1,0 +1,625 @@
+{
+    "apiVersion": "v1",
+    "items": [
+        {
+            "apiVersion": "v1",
+            "kind": "PersistentVolumeClaim",
+            "metadata": {
+                "annotations": {
+                    "meta.helm.sh/release-name": "pipeci",
+                    "meta.helm.sh/release-namespace": "default",
+                    "pv.kubernetes.io/bind-completed": "yes",
+                    "pv.kubernetes.io/bound-by-controller": "yes",
+                    "volume.beta.kubernetes.io/storage-provisioner": "dobs.csi.digitalocean.com",
+                    "volume.kubernetes.io/storage-provisioner": "dobs.csi.digitalocean.com"
+                },
+                "creationTimestamp": "2026-12-13T08:08:30Z",
+                "finalizers": [
+                    "kubernetes.io/pvc-protection"
+                ],
+                "labels": {
+                    "app.kubernetes.io/managed-by": "Helm"
+                },
+                "name": "pipeci-grafana-pvc",
+                "namespace": "default",
+                "resourceVersion": "3258",
+                "uid": "3018db7a-ca43-4e1c-9127-08bd2bc34f6f"
+            },
+            "spec": {
+                "accessModes": [
+                    "ReadWriteOnce"
+                ],
+                "resources": {
+                    "requests": {
+                        "storage": "1Gi"
+                    }
+                },
+                "storageClassName": "do-block-storage",
+                "volumeMode": "Filesystem",
+                "volumeName": "pvc-3018db7a-ca43-4e1c-9127-08bd2bc34f6f"
+            },
+            "status": {
+                "accessModes": [
+                    "ReadWriteOnce"
+                ],
+                "capacity": {
+                    "storage": "1Gi"
+                },
+                "conditions": [
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-12-13T08:10:39Z",
+                        "message": "A pod is currently referencing this PVC",
+                        "reason": "PodUsingPVC",
+                        "status": "False",
+                        "type": "Unused"
+                    }
+                ],
+                "phase": "Bound"
+            }
+        },
+        {
+            "apiVersion": "v1",
+            "kind": "PersistentVolumeClaim",
+            "metadata": {
+                "annotations": {
+                    "meta.helm.sh/release-name": "pipeci",
+                    "meta.helm.sh/release-namespace": "default",
+                    "pv.kubernetes.io/bind-completed": "yes",
+                    "pv.kubernetes.io/bound-by-controller": "yes",
+                    "volume.beta.kubernetes.io/storage-provisioner": "dobs.csi.digitalocean.com",
+                    "volume.kubernetes.io/storage-provisioner": "dobs.csi.digitalocean.com"
+                },
+                "creationTimestamp": "2026-12-13T08:08:30Z",
+                "finalizers": [
+                    "kubernetes.io/pvc-protection"
+                ],
+                "labels": {
+                    "app.kubernetes.io/managed-by": "Helm"
+                },
+                "name": "pipeci-loki-pvc",
+                "namespace": "default",
+                "resourceVersion": "3290",
+                "uid": "037839a2-a25a-4a11-b438-3c0859b07ddc"
+            },
+            "spec": {
+                "accessModes": [
+                    "ReadWriteOnce"
+                ],
+                "resources": {
+                    "requests": {
+                        "storage": "2Gi"
+                    }
+                },
+                "storageClassName": "do-block-storage",
+                "volumeMode": "Filesystem",
+                "volumeName": "pvc-037839a2-a25a-4a11-b438-3c0859b07ddc"
+            },
+            "status": {
+                "accessModes": [
+                    "ReadWriteOnce"
+                ],
+                "capacity": {
+                    "storage": "2Gi"
+                },
+                "conditions": [
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-12-13T08:10:40Z",
+                        "message": "A pod is currently referencing this PVC",
+                        "reason": "PodUsingPVC",
+                        "status": "False",
+                        "type": "Unused"
+                    }
+                ],
+                "phase": "Bound"
+            }
+        },
+        {
+            "apiVersion": "v1",
+            "kind": "PersistentVolumeClaim",
+            "metadata": {
+                "annotations": {
+                    "meta.helm.sh/release-name": "pipeci",
+                    "meta.helm.sh/release-namespace": "default",
+                    "pv.kubernetes.io/bind-completed": "yes",
+                    "pv.kubernetes.io/bound-by-controller": "yes",
+                    "volume.beta.kubernetes.io/storage-provisioner": "dobs.csi.digitalocean.com",
+                    "volume.kubernetes.io/storage-provisioner": "dobs.csi.digitalocean.com"
+                },
+                "creationTimestamp": "2026-12-13T08:08:30Z",
+                "finalizers": [
+                    "kubernetes.io/pvc-protection"
+                ],
+                "labels": {
+                    "app.kubernetes.io/managed-by": "Helm"
+                },
+                "name": "pipeci-prometheus-pvc",
+                "namespace": "default",
+                "resourceVersion": "3271",
+                "uid": "88510bc0-c31c-4e2e-877d-215a1f860372"
+            },
+            "spec": {
+                "accessModes": [
+                    "ReadWriteOnce"
+                ],
+                "resources": {
+                    "requests": {
+                        "storage": "2Gi"
+                    }
+                },
+                "storageClassName": "do-block-storage",
+                "volumeMode": "Filesystem",
+                "volumeName": "pvc-88510bc0-c31c-4e2e-877d-215a1f860372"
+            },
+            "status": {
+                "accessModes": [
+                    "ReadWriteOnce"
+                ],
+                "capacity": {
+                    "storage": "2Gi"
+                },
+                "conditions": [
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-12-13T08:10:39Z",
+                        "message": "A pod is currently referencing this PVC",
+                        "reason": "PodUsingPVC",
+                        "status": "False",
+                        "type": "Unused"
+                    }
+                ],
+                "phase": "Bound"
+            }
+        },
+        {
+            "apiVersion": "v1",
+            "kind": "PersistentVolumeClaim",
+            "metadata": {
+                "annotations": {
+                    "meta.helm.sh/release-name": "pipeci",
+                    "meta.helm.sh/release-namespace": "default",
+                    "pv.kubernetes.io/bind-completed": "yes",
+                    "pv.kubernetes.io/bound-by-controller": "yes",
+                    "volume.beta.kubernetes.io/storage-provisioner": "dobs.csi.digitalocean.com",
+                    "volume.kubernetes.io/storage-provisioner": "dobs.csi.digitalocean.com"
+                },
+                "creationTimestamp": "2026-12-13T08:08:30Z",
+                "finalizers": [
+                    "kubernetes.io/pvc-protection"
+                ],
+                "labels": {
+                    "app.kubernetes.io/managed-by": "Helm"
+                },
+                "name": "pipeci-tempo-pvc",
+                "namespace": "default",
+                "resourceVersion": "3246",
+                "uid": "e1580d5d-c2e3-4466-ba15-ea8e90b85731"
+            },
+            "spec": {
+                "accessModes": [
+                    "ReadWriteOnce"
+                ],
+                "resources": {
+                    "requests": {
+                        "storage": "2Gi"
+                    }
+                },
+                "storageClassName": "do-block-storage",
+                "volumeMode": "Filesystem",
+                "volumeName": "pvc-e1580d5d-c2e3-4466-ba15-ea8e90b85731"
+            },
+            "status": {
+                "accessModes": [
+                    "ReadWriteOnce"
+                ],
+                "capacity": {
+                    "storage": "2Gi"
+                },
+                "conditions": [
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-12-13T08:10:39Z",
+                        "message": "A pod is currently referencing this PVC",
+                        "reason": "PodUsingPVC",
+                        "status": "False",
+                        "type": "Unused"
+                    }
+                ],
+                "phase": "Bound"
+            }
+        },
+        {
+            "apiVersion": "v1",
+            "kind": "PersistentVolume",
+            "metadata": {
+                "annotations": {
+                    "pv.kubernetes.io/provisioned-by": "dobs.csi.digitalocean.com",
+                    "volume.kubernetes.io/provisioner-deletion-secret-name": "",
+                    "volume.kubernetes.io/provisioner-deletion-secret-namespace": ""
+                },
+                "creationTimestamp": "2026-12-13T08:10:40Z",
+                "finalizers": [
+                    "external-provisioner.volume.kubernetes.io/finalizer",
+                    "kubernetes.io/pv-protection",
+                    "external-attacher/dobs-csi-digitalocean-com"
+                ],
+                "name": "pvc-037839a2-a25a-4a11-b438-3c0859b07ddc",
+                "resourceVersion": "3293",
+                "uid": "648186c6-c514-4a3e-8957-3e091a66b533"
+            },
+            "spec": {
+                "accessModes": [
+                    "ReadWriteOnce"
+                ],
+                "capacity": {
+                    "storage": "2Gi"
+                },
+                "claimRef": {
+                    "apiVersion": "v1",
+                    "kind": "PersistentVolumeClaim",
+                    "name": "pipeci-loki-pvc",
+                    "namespace": "default",
+                    "resourceVersion": "2266",
+                    "uid": "037839a2-a25a-4a11-b438-3c0859b07ddc"
+                },
+                "csi": {
+                    "driver": "dobs.csi.digitalocean.com",
+                    "fsType": "ext4",
+                    "volumeAttributes": {
+                        "storage.kubernetes.io/csiProvisionerIdentity": "1797149084888-4045-dobs.csi.digitalocean.com"
+                    },
+                    "volumeHandle": "aefbf247-f6cc-11f1-885a-4efa41f53f84"
+                },
+                "nodeAffinity": {
+                    "required": {
+                        "nodeSelectorTerms": [
+                            {
+                                "matchExpressions": [
+                                    {
+                                        "key": "region",
+                                        "operator": "In",
+                                        "values": [
+                                            "sfo2"
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "persistentVolumeReclaimPolicy": "Delete",
+                "storageClassName": "do-block-storage",
+                "volumeMode": "Filesystem"
+            },
+            "status": {
+                "lastPhaseTransitionTime": "2026-12-13T08:10:40Z",
+                "phase": "Bound"
+            }
+        },
+        {
+            "apiVersion": "v1",
+            "kind": "PersistentVolume",
+            "metadata": {
+                "annotations": {
+                    "pv.kubernetes.io/provisioned-by": "dobs.csi.digitalocean.com",
+                    "volume.kubernetes.io/provisioner-deletion-secret-name": "",
+                    "volume.kubernetes.io/provisioner-deletion-secret-namespace": ""
+                },
+                "creationTimestamp": "2026-12-13T08:10:39Z",
+                "finalizers": [
+                    "external-provisioner.volume.kubernetes.io/finalizer",
+                    "kubernetes.io/pv-protection",
+                    "external-attacher/dobs-csi-digitalocean-com"
+                ],
+                "name": "pvc-3018db7a-ca43-4e1c-9127-08bd2bc34f6f",
+                "resourceVersion": "3261",
+                "uid": "886b94ff-aacd-49e6-9ec6-e9d0f0c86a79"
+            },
+            "spec": {
+                "accessModes": [
+                    "ReadWriteOnce"
+                ],
+                "capacity": {
+                    "storage": "1Gi"
+                },
+                "claimRef": {
+                    "apiVersion": "v1",
+                    "kind": "PersistentVolumeClaim",
+                    "name": "pipeci-grafana-pvc",
+                    "namespace": "default",
+                    "resourceVersion": "2269",
+                    "uid": "3018db7a-ca43-4e1c-9127-08bd2bc34f6f"
+                },
+                "csi": {
+                    "driver": "dobs.csi.digitalocean.com",
+                    "fsType": "ext4",
+                    "volumeAttributes": {
+                        "storage.kubernetes.io/csiProvisionerIdentity": "1797149084888-4045-dobs.csi.digitalocean.com"
+                    },
+                    "volumeHandle": "aeb350a7-f6cc-11f1-b0e2-72c074bb6ab9"
+                },
+                "nodeAffinity": {
+                    "required": {
+                        "nodeSelectorTerms": [
+                            {
+                                "matchExpressions": [
+                                    {
+                                        "key": "region",
+                                        "operator": "In",
+                                        "values": [
+                                            "sfo2"
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "persistentVolumeReclaimPolicy": "Delete",
+                "storageClassName": "do-block-storage",
+                "volumeMode": "Filesystem"
+            },
+            "status": {
+                "lastPhaseTransitionTime": "2026-12-13T08:10:39Z",
+                "phase": "Bound"
+            }
+        },
+        {
+            "apiVersion": "v1",
+            "kind": "PersistentVolume",
+            "metadata": {
+                "annotations": {
+                    "pv.kubernetes.io/provisioned-by": "dobs.csi.digitalocean.com",
+                    "volume.kubernetes.io/provisioner-deletion-secret-name": "",
+                    "volume.kubernetes.io/provisioner-deletion-secret-namespace": ""
+                },
+                "creationTimestamp": "2026-12-13T08:10:39Z",
+                "finalizers": [
+                    "external-provisioner.volume.kubernetes.io/finalizer",
+                    "kubernetes.io/pv-protection",
+                    "external-attacher/dobs-csi-digitalocean-com"
+                ],
+                "name": "pvc-88510bc0-c31c-4e2e-877d-215a1f860372",
+                "resourceVersion": "3275",
+                "uid": "4637cd87-21e2-4b4c-a6bc-ae908c9b10fb"
+            },
+            "spec": {
+                "accessModes": [
+                    "ReadWriteOnce"
+                ],
+                "capacity": {
+                    "storage": "2Gi"
+                },
+                "claimRef": {
+                    "apiVersion": "v1",
+                    "kind": "PersistentVolumeClaim",
+                    "name": "pipeci-prometheus-pvc",
+                    "namespace": "default",
+                    "resourceVersion": "2267",
+                    "uid": "88510bc0-c31c-4e2e-877d-215a1f860372"
+                },
+                "csi": {
+                    "driver": "dobs.csi.digitalocean.com",
+                    "fsType": "ext4",
+                    "volumeAttributes": {
+                        "storage.kubernetes.io/csiProvisionerIdentity": "1797149084888-4045-dobs.csi.digitalocean.com"
+                    },
+                    "volumeHandle": "aee6afd4-f6cc-11f1-ad0f-7a7f412e7c1f"
+                },
+                "nodeAffinity": {
+                    "required": {
+                        "nodeSelectorTerms": [
+                            {
+                                "matchExpressions": [
+                                    {
+                                        "key": "region",
+                                        "operator": "In",
+                                        "values": [
+                                            "sfo2"
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "persistentVolumeReclaimPolicy": "Delete",
+                "storageClassName": "do-block-storage",
+                "volumeMode": "Filesystem"
+            },
+            "status": {
+                "lastPhaseTransitionTime": "2026-12-13T08:10:39Z",
+                "phase": "Bound"
+            }
+        },
+        {
+            "apiVersion": "v1",
+            "kind": "PersistentVolume",
+            "metadata": {
+                "annotations": {
+                    "pv.kubernetes.io/provisioned-by": "dobs.csi.digitalocean.com",
+                    "volume.kubernetes.io/provisioner-deletion-secret-name": "",
+                    "volume.kubernetes.io/provisioner-deletion-secret-namespace": ""
+                },
+                "creationTimestamp": "2026-12-13T08:10:39Z",
+                "finalizers": [
+                    "external-provisioner.volume.kubernetes.io/finalizer",
+                    "kubernetes.io/pv-protection",
+                    "external-attacher/dobs-csi-digitalocean-com"
+                ],
+                "name": "pvc-e1580d5d-c2e3-4466-ba15-ea8e90b85731",
+                "resourceVersion": "3249",
+                "uid": "171202c4-4cc2-4f7a-861b-7659555d1f67"
+            },
+            "spec": {
+                "accessModes": [
+                    "ReadWriteOnce"
+                ],
+                "capacity": {
+                    "storage": "2Gi"
+                },
+                "claimRef": {
+                    "apiVersion": "v1",
+                    "kind": "PersistentVolumeClaim",
+                    "name": "pipeci-tempo-pvc",
+                    "namespace": "default",
+                    "resourceVersion": "2268",
+                    "uid": "e1580d5d-c2e3-4466-ba15-ea8e90b85731"
+                },
+                "csi": {
+                    "driver": "dobs.csi.digitalocean.com",
+                    "fsType": "ext4",
+                    "volumeAttributes": {
+                        "storage.kubernetes.io/csiProvisionerIdentity": "1797149084888-4045-dobs.csi.digitalocean.com"
+                    },
+                    "volumeHandle": "aea23320-f6cc-11f1-92cb-0e208c36355f"
+                },
+                "nodeAffinity": {
+                    "required": {
+                        "nodeSelectorTerms": [
+                            {
+                                "matchExpressions": [
+                                    {
+                                        "key": "region",
+                                        "operator": "In",
+                                        "values": [
+                                            "sfo2"
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "persistentVolumeReclaimPolicy": "Delete",
+                "storageClassName": "do-block-storage",
+                "volumeMode": "Filesystem"
+            },
+            "status": {
+                "lastPhaseTransitionTime": "2026-12-13T08:10:39Z",
+                "phase": "Bound"
+            }
+        },
+        {
+            "apiVersion": "storage.k8s.io/v1",
+            "kind": "VolumeAttachment",
+            "metadata": {
+                "annotations": {
+                    "csi.alpha.kubernetes.io/node-id": "629404135"
+                },
+                "creationTimestamp": "2026-12-13T08:10:39Z",
+                "finalizers": [
+                    "external-attacher/dobs-csi-digitalocean-com"
+                ],
+                "name": "csi-4991ea44cfa68fbcba9b06cb7cfeff2a27d5851bb459ddbf5aa9042575b710d3",
+                "resourceVersion": "3338",
+                "uid": "dd335c0d-991b-469f-88aa-7d7f44c7b524"
+            },
+            "spec": {
+                "attacher": "dobs.csi.digitalocean.com",
+                "nodeName": "pipeci-pool-3t6iui",
+                "source": {
+                    "persistentVolumeName": "pvc-3018db7a-ca43-4e1c-9127-08bd2bc34f6f"
+                }
+            },
+            "status": {
+                "attached": true,
+                "attachmentMetadata": {
+                    "dobs.csi.digitalocean.com/volume-name": "pvc-3018db7a-ca43-4e1c-9127-08bd2bc34f6f"
+                }
+            }
+        },
+        {
+            "apiVersion": "storage.k8s.io/v1",
+            "kind": "VolumeAttachment",
+            "metadata": {
+                "annotations": {
+                    "csi.alpha.kubernetes.io/node-id": "629404135"
+                },
+                "creationTimestamp": "2026-12-13T08:10:40Z",
+                "finalizers": [
+                    "external-attacher/dobs-csi-digitalocean-com"
+                ],
+                "name": "csi-ae972d6dc8f844d5f4d00f0969ada81f3141eeae0ff2a0c4f03cc77d0d31c960",
+                "resourceVersion": "3343",
+                "uid": "e5638803-785d-4a02-a446-b4f28f752c1a"
+            },
+            "spec": {
+                "attacher": "dobs.csi.digitalocean.com",
+                "nodeName": "pipeci-pool-3t6iui",
+                "source": {
+                    "persistentVolumeName": "pvc-037839a2-a25a-4a11-b438-3c0859b07ddc"
+                }
+            },
+            "status": {
+                "attached": true,
+                "attachmentMetadata": {
+                    "dobs.csi.digitalocean.com/volume-name": "pvc-037839a2-a25a-4a11-b438-3c0859b07ddc"
+                }
+            }
+        },
+        {
+            "apiVersion": "storage.k8s.io/v1",
+            "kind": "VolumeAttachment",
+            "metadata": {
+                "annotations": {
+                    "csi.alpha.kubernetes.io/node-id": "629404135"
+                },
+                "creationTimestamp": "2026-12-13T08:10:39Z",
+                "finalizers": [
+                    "external-attacher/dobs-csi-digitalocean-com"
+                ],
+                "name": "csi-c75d6b7f75c023052c7f94334768689fc2fd8a169ad365ce8324fa93214160fc",
+                "resourceVersion": "3326",
+                "uid": "2af19869-c391-4f62-a857-4afdcbb7c27c"
+            },
+            "spec": {
+                "attacher": "dobs.csi.digitalocean.com",
+                "nodeName": "pipeci-pool-3t6iui",
+                "source": {
+                    "persistentVolumeName": "pvc-88510bc0-c31c-4e2e-877d-215a1f860372"
+                }
+            },
+            "status": {
+                "attached": true,
+                "attachmentMetadata": {
+                    "dobs.csi.digitalocean.com/volume-name": "pvc-88510bc0-c31c-4e2e-877d-215a1f860372"
+                }
+            }
+        },
+        {
+            "apiVersion": "storage.k8s.io/v1",
+            "kind": "VolumeAttachment",
+            "metadata": {
+                "annotations": {
+                    "csi.alpha.kubernetes.io/node-id": "629404135"
+                },
+                "creationTimestamp": "2026-12-13T08:10:39Z",
+                "finalizers": [
+                    "external-attacher/dobs-csi-digitalocean-com"
+                ],
+                "name": "csi-f234dff09e39e0ca074eba6137cd6fc478b90f65737c63c93164d067dd356f9c",
+                "resourceVersion": "3323",
+                "uid": "49513327-43ea-4c94-ae44-513defbe45c0"
+            },
+            "spec": {
+                "attacher": "dobs.csi.digitalocean.com",
+                "nodeName": "pipeci-pool-3t6iui",
+                "source": {
+                    "persistentVolumeName": "pvc-e1580d5d-c2e3-4466-ba15-ea8e90b85731"
+                }
+            },
+            "status": {
+                "attached": true,
+                "attachmentMetadata": {
+                    "dobs.csi.digitalocean.com/volume-name": "pvc-e1580d5d-c2e3-4466-ba15-ea8e90b85731"
+                }
+            }
+        }
+    ],
+    "kind": "List",
+    "metadata": {
+        "resourceVersion": ""
+    }
+}
