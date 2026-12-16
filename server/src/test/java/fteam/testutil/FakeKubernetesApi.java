@@ -25,6 +25,10 @@ public final class FakeKubernetesApi implements AutoCloseable {
   private static final String JOBS = "/apis/batch/v1/namespaces/default/jobs";
   private static final String PVCS = "/api/v1/namespaces/default/persistentvolumeclaims";
   private static final String PODS = "/api/v1/namespaces/default/pods";
+  private static final String DNS_LABEL = "[a-z0-9]([-a-z0-9]*[a-z0-9])?";
+  private static final String LABEL_VALUE = "([A-Za-z0-9]([-A-Za-z0-9_.]*[A-Za-z0-9])?)?";
+  private static final int MAX_NAME = 63;
+  private static final int MAX_GENERATE_BASE = 58;
   private static final String SUCCESS =
       "{\"kind\":\"Status\",\"apiVersion\":\"v1\",\"status\":\"Success\"}";
 
@@ -48,6 +52,7 @@ public final class FakeKubernetesApi implements AutoCloseable {
   private final Random random = new Random(7);
   private volatile String podNode = "node-a";
   private volatile int jobCreateStatus;
+  private volatile boolean jobsFail;
 
   private FakeKubernetesApi(HttpServer server) {
     this.server = server;
@@ -87,8 +92,14 @@ public final class FakeKubernetesApi implements AutoCloseable {
     this.jobCreateStatus = status;
   }
 
+  /** Makes every later Job report one failed pod instead of one succeeded pod. */
+  public void failJobs() {
+    this.jobsFail = true;
+  }
+
   /**
-   * Sets the node that pods of later Jobs report in {@code spec.nodeName}.
+   * Sets the node that pods of later Jobs report in {@code spec.nodeName}; {@code null} makes
+   * the pod list empty.
    *
    * @param node node name
    */
@@ -157,7 +168,8 @@ public final class FakeKubernetesApi implements AutoCloseable {
     } else if ("GET".equals(method) && path.startsWith(JOBS + "/")) {
       String name = path.substring(JOBS.length() + 1);
       if (jobs.containsKey(name)) {
-        reply(exchange, 200, object("batch/v1", "Job", name, ",\"status\":{\"succeeded\":1}"));
+        String status = jobsFail ? "{\"failed\":1}" : "{\"succeeded\":1}";
+        reply(exchange, 200, object("batch/v1", "Job", name, ",\"status\":" + status));
       } else {
         reply(exchange, 404, status(404, "NotFound"));
       }
@@ -176,6 +188,10 @@ public final class FakeKubernetesApi implements AutoCloseable {
     } else if ("GET".equals(method) && path.equals(PODS)) {
       String query = exchange.getRequestURI().getQuery();
       String job = query.substring(query.indexOf("job-name=") + "job-name=".length());
+      if (podNode == null) {
+        reply(exchange, 200, "{\"items\":[]}");
+        return;
+      }
       reply(
           exchange,
           200,
@@ -199,7 +215,18 @@ public final class FakeKubernetesApi implements AutoCloseable {
     if (meta.has("name")) {
       name = meta.get("name").getAsString();
     } else {
-      name = meta.get("generateName").getAsString() + suffix();
+      // Like the API server: keep at most 58 characters of the base, then add 5 random ones.
+      String base = meta.get("generateName").getAsString();
+      name = base.substring(0, Math.min(base.length(), MAX_GENERATE_BASE)) + suffix();
+    }
+    boolean badLabel =
+        meta.has("labels")
+            && meta.getAsJsonObject("labels").entrySet().stream()
+                .map(e -> e.getValue().getAsString())
+                .anyMatch(v -> !v.matches(LABEL_VALUE) || v.length() > MAX_NAME);
+    if (!name.matches(DNS_LABEL) || name.length() > MAX_NAME || badLabel) {
+      reply(exchange, 422, status(422, "Invalid"));
+      return;
     }
     if (store.putIfAbsent(name, Boolean.TRUE) != null) {
       reply(exchange, 409, status(409, "AlreadyExists"));

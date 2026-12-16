@@ -47,8 +47,10 @@ public class KubernetesJobExecutor {
   private static final String NAMESPACE = "default";
   // Object names used here must fit a 63-character DNS label; generateName adds 5 characters.
   private static final int MAX_GENERATE_PREFIX = 58;
-  // Node that last ran a job on each workspace PVC. Shared by all executors in this server,
-  // because each pipeline job creates its own executor.
+  private static final String JOB_PREFIX = "cicd-job-";
+  private static final String WORKSPACE_PREFIX = "workspace-";
+  // Node that last ran a job on each workspace PVC. Shared by all executors in this server
+  // process, because each pipeline job creates its own executor; not shared across replicas.
   private static final Map<String, String> WORKSPACE_NODES = new ConcurrentHashMap<>();
   private final BatchV1Api batchApi;
   private final CoreV1Api coreApi;
@@ -102,6 +104,7 @@ public class KubernetesJobExecutor {
     }
 
     String joined = String.join(" && ", scripts);
+    String label = dnsLabelPart(jobLabel, MAX_GENERATE_PREFIX - JOB_PREFIX.length() - 1);
 
     V1Job job =
         new V1Job()
@@ -111,9 +114,9 @@ public class KubernetesJobExecutor {
                 new V1ObjectMeta()
                     // The API server appends a random suffix, so two runs that start the same
                     // stage at the same moment get different names.
-                    .generateName("cicd-job-" + jobLabel + "-")
+                    .generateName(JOB_PREFIX + label + "-")
                     .namespace(NAMESPACE)
-                    .labels(Map.of("cicd-job", jobLabel)))
+                    .labels(Map.of("cicd-job", label)))
             .spec(
                 new V1JobSpec()
                     .backoffLimit(0)
@@ -183,8 +186,8 @@ public class KubernetesJobExecutor {
     // Run numbers are per pipeline and restart when the database is reset, so the name also
     // carries the pipeline and a suffix chosen by the API server.
     String tail = "-" + runNo + "-";
-    String prefix = "workspace-" + dnsLabelPart(pipeline, MAX_GENERATE_PREFIX - 10 - tail.length())
-        + tail;
+    int room = MAX_GENERATE_PREFIX - WORKSPACE_PREFIX.length() - tail.length();
+    String prefix = WORKSPACE_PREFIX + dnsLabelPart(pipeline, room) + tail;
 
     V1PersistentVolumeClaim pvc =
         new V1PersistentVolumeClaim()

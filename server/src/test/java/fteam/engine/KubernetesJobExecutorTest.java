@@ -136,4 +136,34 @@ class KubernetesJobExecutorTest {
 
     assertFalse(podSpec(api.jobCreates().get(1)).has(AFFINITY));
   }
+
+  @Test
+  void jobWithUppercaseAndSpacesInItsNameIsCreated() throws Exception {
+    executor().runJob(IMAGE, SCRIPT, "ws-odd", "Unit Tests_Fast");
+
+    JsonObject meta = api.jobCreates().get(0).json().getAsJsonObject("metadata");
+    assertEquals("cicd-job-unit-tests-fast-", meta.get("generateName").getAsString());
+    assertEquals(1, api.jobDeletes().size());
+  }
+
+  @Test
+  void failedJobStillLeavesItsNodeForTheNextStage() throws Exception {
+    api.podsRunOn("node-b");
+    api.failJobs();
+
+    assertEquals(1, executor().runJob(IMAGE, SCRIPT, "ws-failed", BUILD));
+    executor().runJob(IMAGE, SCRIPT, "ws-failed", "test");
+
+    assertTrue(podSpec(api.jobCreates().get(1)).has(AFFINITY));
+  }
+
+  @Test
+  void jobWithoutPodsLeavesNoNodeToPrefer() throws Exception {
+    api.podsRunOn(null);
+
+    executor().runJob(IMAGE, SCRIPT, "ws-nopods", BUILD);
+    executor().runJob(IMAGE, SCRIPT, "ws-nopods", "test");
+
+    assertFalse(podSpec(api.jobCreates().get(1)).has(AFFINITY));
+  }
 }
