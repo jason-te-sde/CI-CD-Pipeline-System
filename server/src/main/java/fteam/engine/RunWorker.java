@@ -122,7 +122,7 @@ public class RunWorker extends Worker {
       if (KubernetesJobExecutor.isInCluster()) {
         try {
           k8sExecutor = new KubernetesJobExecutor();
-          pvcName = k8sExecutor.createWorkspacePvc("run-" + runNoNum);
+          pvcName = k8sExecutor.createWorkspacePvc(pipeline, runNoNum);
           addMessage("Created k8s workspace PVC: " + pvcName);
         } catch (Exception e) {
           addMessage("ERROR: Failed to create workspace PVC: " + e.getMessage());
