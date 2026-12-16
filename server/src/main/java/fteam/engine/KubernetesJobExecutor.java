@@ -9,16 +9,21 @@ import io.kubernetes.client.openapi.ApiException;
 import io.kubernetes.client.openapi.Configuration;
 import io.kubernetes.client.openapi.apis.BatchV1Api;
 import io.kubernetes.client.openapi.apis.CoreV1Api;
+import io.kubernetes.client.openapi.models.V1Affinity;
 import io.kubernetes.client.openapi.models.V1Container;
 import io.kubernetes.client.openapi.models.V1Job;
 import io.kubernetes.client.openapi.models.V1JobSpec;
 import io.kubernetes.client.openapi.models.V1JobStatus;
+import io.kubernetes.client.openapi.models.V1NodeAffinity;
+import io.kubernetes.client.openapi.models.V1NodeSelectorRequirement;
+import io.kubernetes.client.openapi.models.V1NodeSelectorTerm;
 import io.kubernetes.client.openapi.models.V1ObjectMeta;
 import io.kubernetes.client.openapi.models.V1PersistentVolumeClaim;
 import io.kubernetes.client.openapi.models.V1PersistentVolumeClaimSpec;
 import io.kubernetes.client.openapi.models.V1PersistentVolumeClaimVolumeSource;
 import io.kubernetes.client.openapi.models.V1PodSpec;
 import io.kubernetes.client.openapi.models.V1PodTemplateSpec;
+import io.kubernetes.client.openapi.models.V1PreferredSchedulingTerm;
 import io.kubernetes.client.openapi.models.V1Volume;
 import io.kubernetes.client.openapi.models.V1VolumeMount;
 import io.kubernetes.client.openapi.models.V1VolumeResourceRequirements;
@@ -28,7 +33,9 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -38,6 +45,11 @@ public class KubernetesJobExecutor {
 
   private static final Logger logger = LoggerFactory.getLogger(KubernetesJobExecutor.class);
   private static final String NAMESPACE = "default";
+  // Object names used here must fit a 63-character DNS label; generateName adds 5 characters.
+  private static final int MAX_GENERATE_PREFIX = 58;
+  // Node that last ran a job on each workspace PVC. Shared by all executors in this server,
+  // because each pipeline job creates its own executor.
+  private static final Map<String, String> WORKSPACE_NODES = new ConcurrentHashMap<>();
   private final BatchV1Api batchApi;
   private final CoreV1Api coreApi;
 
@@ -47,8 +59,16 @@ public class KubernetesJobExecutor {
    * @throws Exception when the Kubernetes client cannot be initialized
    */
   public KubernetesJobExecutor() throws Exception {
-    ApiClient client = Config.defaultClient();
-    Configuration.setDefaultApiClient(client);
+    this(Config.defaultClient());
+    Configuration.setDefaultApiClient(coreApi.getApiClient());
+  }
+
+  /**
+   * Creates an executor that talks to the API server behind the given client.
+   *
+   * @param client Kubernetes API client
+   */
+  KubernetesJobExecutor(ApiClient client) {
     this.batchApi = new BatchV1Api(client);
     this.coreApi = new CoreV1Api(client);
   }
@@ -82,7 +102,6 @@ public class KubernetesJobExecutor {
     }
 
     String joined = String.join(" && ", scripts);
-    String jobName = "cicd-job-" + jobLabel + "-" + System.currentTimeMillis();
 
     V1Job job =
         new V1Job()
@@ -90,7 +109,9 @@ public class KubernetesJobExecutor {
             .kind("Job")
             .metadata(
                 new V1ObjectMeta()
-                    .name(jobName)
+                    // The API server appends a random suffix, so two runs that start the same
+                    // stage at the same moment get different names.
+                    .generateName("cicd-job-" + jobLabel + "-")
                     .namespace(NAMESPACE)
                     .labels(Map.of("cicd-job", jobLabel)))
             .spec(
@@ -121,14 +142,22 @@ public class KubernetesJobExecutor {
                                                     new V1PersistentVolumeClaimVolumeSource()
                                                         .claimName(pvcName)))))));
 
-    try {
-      logger.info("Creating k8s job: {}", jobName);
-      batchApi.createNamespacedJob(NAMESPACE, job).execute();
+    String previousNode = WORKSPACE_NODES.get(pvcName);
+    if (previousNode != null) {
+      // The workspace volume is ReadWriteOnce and is probably still attached to the node that ran
+      // the previous stage. Landing elsewhere means waiting for a detach and a new attach.
+      job.getSpec().getTemplate().getSpec().affinity(preferNode(previousNode));
+    }
 
+    // Created outside the try block: if the create fails there is no Job of ours to delete.
+    V1Job created = batchApi.createNamespacedJob(NAMESPACE, job).execute();
+    String jobName = created.getMetadata().getName();
+    logger.info("Created k8s job: {}", jobName);
+    try {
       int exitCode = waitForJob(jobName);
       logger.info("K8s job {} finished with exit code: {}", jobName, exitCode);
 
-      captureJobPodLogs(jobName);
+      captureJobPods(jobName, pvcName);
 
       return exitCode;
 
@@ -145,18 +174,23 @@ public class KubernetesJobExecutor {
   /**
    * Create a PVC for workspace sharing between pipeline jobs.
    *
-   * @param runId run identifier used to derive the PVC name
+   * @param pipeline pipeline name
+   * @param runNo run number of the pipeline
    * @return created PVC name
    * @throws Exception when PVC creation fails
    */
-  public String createWorkspacePvc(String runId) throws Exception {
-    String pvcName = "workspace-" + runId;
+  public String createWorkspacePvc(String pipeline, int runNo) throws Exception {
+    // Run numbers are per pipeline and restart when the database is reset, so the name also
+    // carries the pipeline and a suffix chosen by the API server.
+    String tail = "-" + runNo + "-";
+    String prefix = "workspace-" + dnsLabelPart(pipeline, MAX_GENERATE_PREFIX - 10 - tail.length())
+        + tail;
 
     V1PersistentVolumeClaim pvc =
         new V1PersistentVolumeClaim()
             .apiVersion("v1")
             .kind("PersistentVolumeClaim")
-            .metadata(new V1ObjectMeta().name(pvcName).namespace(NAMESPACE))
+            .metadata(new V1ObjectMeta().generateName(prefix).namespace(NAMESPACE))
             .spec(
                 new V1PersistentVolumeClaimSpec()
                     .accessModes(List.of("ReadWriteOnce"))
@@ -167,8 +201,23 @@ public class KubernetesJobExecutor {
                                     "storage",
                                     new io.kubernetes.client.custom.Quantity("100Mi")))));
 
-    coreApi.createNamespacedPersistentVolumeClaim(NAMESPACE, pvc).execute();
-    return pvcName;
+    return coreApi
+        .createNamespacedPersistentVolumeClaim(NAMESPACE, pvc)
+        .execute()
+        .getMetadata()
+        .getName();
+  }
+
+  /**
+   * Turns free text into a lowercase DNS-label fragment of at most {@code maxLength} characters.
+   */
+  static String dnsLabelPart(String text, int maxLength) {
+    String part = text == null ? "" : text.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-");
+    if (part.length() > maxLength) {
+      part = part.substring(0, maxLength);
+    }
+    part = part.replaceAll("^-+|-+$", "");
+    return part.isEmpty() ? "pipeline" : part;
   }
 
   /**
@@ -177,6 +226,7 @@ public class KubernetesJobExecutor {
    * @param pvcName PVC name to delete
    */
   public void deleteWorkspacePvc(String pvcName) {
+    WORKSPACE_NODES.remove(pvcName);
     try {
       coreApi.deleteNamespacedPersistentVolumeClaim(pvcName, NAMESPACE).execute();
     } catch (ApiException ignore) {
@@ -184,14 +234,44 @@ public class KubernetesJobExecutor {
     }
   }
 
-  /** Capture Pod logs from a completed k8s Job before deletion. */
-  private void captureJobPodLogs(String jobName) {
+  /** A pod of a Job: its name and the node it was scheduled to, if any. */
+  private record PodRef(String name, String node) {}
+
+  /** Preferred (not required) affinity, so the pod can still run if that node is gone. */
+  private static V1Affinity preferNode(String node) {
+    return new V1Affinity()
+        .nodeAffinity(
+            new V1NodeAffinity()
+                .preferredDuringSchedulingIgnoredDuringExecution(
+                    List.of(
+                        new V1PreferredSchedulingTerm()
+                            .weight(100)
+                            .preference(
+                                new V1NodeSelectorTerm()
+                                    .matchFields(
+                                        List.of(
+                                            new V1NodeSelectorRequirement()
+                                                .key("metadata.name")
+                                                .operator("In")
+                                                .values(List.of(node))))))));
+  }
+
+  /**
+   * Records the node a completed Job ran on and captures its pod logs before deletion.
+   */
+  private void captureJobPods(String jobName, String pvcName) {
     logger.info("Capturing container logs for k8s job: {}", jobName);
     try {
-      List<String> podNames = listPodNamesRaw(jobName);
-      logger.info("Found {} pod(s) for job {}", podNames.size(), jobName);
+      List<PodRef> pods = listPodsRaw(jobName);
+      logger.info("Found {} pod(s) for job {}", pods.size(), jobName);
+      for (PodRef pod : pods) {
+        if (pod.node() != null) {
+          WORKSPACE_NODES.put(pvcName, pod.node());
+        }
+      }
       MDC.put("source", "container");
-      for (String podName : podNames) {
+      for (PodRef pod : pods) {
+        String podName = pod.name();
         try {
           String logs = coreApi.readNamespacedPodLog(podName, NAMESPACE).execute();
           if (logs != null && !logs.isBlank()) {
@@ -214,10 +294,10 @@ public class KubernetesJobExecutor {
   }
 
   /**
-   * List pod names for a Job using raw HTTP to avoid model deserialization issues with newer K8s
-   * API versions.
+   * List a Job's pods using raw HTTP to avoid model deserialization issues with newer K8s API
+   * versions.
    */
-  private List<String> listPodNamesRaw(String jobName) throws Exception {
+  private List<PodRef> listPodsRaw(String jobName) throws Exception {
     io.kubernetes.client.openapi.ApiClient client = coreApi.getApiClient();
     String selector = URLEncoder.encode("job-name=" + jobName, StandardCharsets.UTF_8);
     String url =
@@ -231,12 +311,15 @@ public class KubernetesJobExecutor {
       String body = response.body().string();
       JsonObject json = JsonParser.parseString(body).getAsJsonObject();
       JsonArray items = json.getAsJsonArray("items");
-      List<String> names = new ArrayList<>();
+      List<PodRef> pods = new ArrayList<>();
       for (JsonElement item : items) {
-        String name = item.getAsJsonObject().getAsJsonObject("metadata").get("name").getAsString();
-        names.add(name);
+        JsonObject pod = item.getAsJsonObject();
+        String name = pod.getAsJsonObject("metadata").get("name").getAsString();
+        JsonObject spec = pod.getAsJsonObject("spec");
+        JsonElement node = spec == null ? null : spec.get("nodeName");
+        pods.add(new PodRef(name, node == null || node.isJsonNull() ? null : node.getAsString()));
       }
-      return names;
+      return pods;
     }
   }
 
