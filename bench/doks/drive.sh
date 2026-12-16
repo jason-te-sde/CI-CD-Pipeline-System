@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Drives the experiments in PROTOCOL.md against the cluster in $KUBECONFIG.
 #
-#   drive.sh install          cordon node B, install the chart, pre-pull, start the harness on A
+#   drive.sh install          cordon node B, install the chart, pre-pull, start the harness on A;
+#                             with SERVER_JAR=<server-all.jar>, run that jar in the server image
 #   drive.sh env              record nodes, versions and storage into results/env.json
 #   drive.sh e1               start latency: 2 warm-up + 30 sequential linear3 runs
 #   drive.sh e2 [N...]        throughput: closed loop, 5 min window per N (default 1 2 4 8 16)
@@ -20,6 +21,9 @@ SERVER_IMAGE=jasonte/cs7580fteam@sha256:541774e776c6e82f2d086feaf56d4db08b38a4f0
 URL=http://pipeci-cicd-server-service:8080/api/pipelines/run
 SERVER_SELECTOR=app=pipeci-cicd-server
 E1_RUNS=${E1_RUNS:-32}
+SERVER_JAR=${SERVER_JAR:-}
+# Data-directory owners of the observability images; the chart sets no fsGroup (amendment 2).
+OBS_FSGROUPS="prometheus:65534 loki:10001 tempo:10001 grafana:472"
 E2_WINDOW=${E2_WINDOW:-300}
 
 mkdir -p "$OUT/snapshots" "$OUT/raw"
@@ -142,14 +146,54 @@ cmd_clean() {
   log "clean $label: done"
 }
 
+patch_fsgroups() {
+  local pair d g
+  for pair in $OBS_FSGROUPS; do
+    d=${pair%%:*}
+    g=${pair##*:}
+    kubectl patch deployment "pipeci-$d" --type merge \
+      -p "{\"spec\":{\"template\":{\"spec\":{\"securityContext\":{\"fsGroup\":$g}}}}}" >/dev/null
+  done
+  log "install: fsGroup set on the observability Deployments ($OBS_FSGROUPS)"
+}
+
+# load_server_jar <jar>: copy the jar to /var/tmp/pipeci-server on every node, check it, and
+# mount it over /app/app.jar in the server pod. The image (JRE, OS, git) stays the released one.
+load_server_jar() {
+  local jar=$1 sum pod node remote
+  sum=$(shasum -a 256 "$jar" | cut -d' ' -f1)
+  kubectl apply -f "$HERE/k8s/jar-loader.yaml" >/dev/null
+  kubectl rollout status ds/pipeci-bench-jar-loader --timeout=300s >/dev/null
+  for pod in $(kubectl get pods -l app=pipeci-bench-jar-loader -o jsonpath='{.items[*].metadata.name}'); do
+    node=$(kubectl get pod "$pod" -o jsonpath='{.spec.nodeName}')
+    kubectl cp "$jar" "$pod:/target/server-all.jar" >/dev/null
+    remote=$(kubectl exec "$pod" -- sha256sum /target/server-all.jar | cut -d' ' -f1)
+    if [[ "$remote" != "$sum" ]]; then
+      log "install: server jar on $node has sha256 $remote, expected $sum"
+      return 1
+    fi
+    log "install: server jar on $node, sha256 $sum"
+  done
+  kubectl patch deployment pipeci-cicd-server --type strategic -p '{"spec":{"template":{"spec":{
+    "volumes":[{"name":"server-jar","hostPath":{"path":"/var/tmp/pipeci-server/server-all.jar","type":"File"}}],
+    "containers":[{"name":"cicd-server","volumeMounts":[{"name":"server-jar","mountPath":"/app/app.jar","readOnly":true}]}]}}}}' >/dev/null
+  kubectl rollout status deploy/pipeci-cicd-server --timeout=300s >/dev/null
+  log "install: server pod runs $(basename "$jar") with sha256 $sum"
+}
+
 cmd_install() {
-  local a b
+  local a b d
   read -r a b <<<"$(workers | xargs)"
   [[ -n "$a" && -n "$b" ]] || { log "need two worker nodes, got: $(workers | xargs)"; exit 1; }
   log "install: chart pods go to $a, $b cordoned during install"
   kubectl cordon "$b" >/dev/null
-  helm upgrade --install pipeci "$REPO/helm/cicd-chart" --set "server.image=$SERVER_IMAGE" \
-    --wait --timeout 10m
+  helm upgrade --install pipeci "$REPO/helm/cicd-chart" --set "server.image=$SERVER_IMAGE"
+  patch_fsgroups
+  [[ -z "$SERVER_JAR" ]] || load_server_jar "$SERVER_JAR"
+  for d in $(kubectl get deployments -o name); do
+    kubectl rollout status "$d" --timeout=600s >/dev/null || { log "install: TIMEOUT waiting for $d"; exit 1; }
+  done
+  log "install: server image ID $(kubectl get pods -l "$SERVER_SELECTOR" -o jsonpath='{.items[0].status.containerStatuses[0].imageID}')"
   kubectl apply -f "$HERE/k8s/prepull.yaml" >/dev/null
   kubectl rollout status ds/pipeci-bench-prepull --timeout=300s
   deploy_harness "$a"
