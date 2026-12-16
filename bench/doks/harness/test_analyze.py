@@ -181,3 +181,25 @@ def test_build_runs_classifies_with_the_matching_server_errors():
     errors = {("doks-linear3", 11): ["HTTP response code: 409 AlreadyExists"],
               ("doks-drain", 11): ["HTTP response code: 404 NotFound"]}
     assert an.build_runs([], [submit], errors)[0]["cause"] == "job-name-conflict-409"
+
+
+def renamed_pvc(events, name):
+    """Rename run 5's workspace PVC in events, as servers with generated PVC names report it."""
+    out = []
+    for e in events:
+        e = dict(e)
+        if e["kind"] == "pvc" and e["name"] == "workspace-run-5":
+            e["name"] = name
+        if isinstance(e["state"], dict) and e["state"].get("pvc") == "workspace-run-5":
+            e["state"] = dict(e["state"], pvc=name)
+        out.append(e)
+    return out
+
+
+def test_runs_join_through_the_pvc_name_the_server_reported():
+    events, submit = two_job_run()
+    name = "workspace-doks-linear3-5-x7k2p"
+    run = an.build_runs(renamed_pvc(events, name), [dict(submit, pvc=name)])[0]
+    assert run["pvc"]["name"] == name
+    assert run["pvc"]["volume"] == "pv-5"
+    assert [j["label"] for j in run["jobs"]] == ["build", "test"]

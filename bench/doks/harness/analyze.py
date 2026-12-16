@@ -142,7 +142,9 @@ def build_runs(events, submits, errors=None):
         if run["run_no"] is None:
             continue
         end = run["response"] if run["response"] is not None else float("inf")
-        pvc_name = f"workspace-run-{run['run_no']}"
+        # The server reports the PVC it created; servers before generated names used
+        # workspace-run-<run number>, which old data still needs.
+        pvc_name = sub.get("pvc") or f"workspace-run-{run['run_no']}"
         candidates = [inc for inc in pvcs.get(pvc_name, []) if run["submit"] <= inc["created"] <= end]
         if not candidates:
             continue
