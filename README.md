@@ -10,6 +10,27 @@ It supports:
 - observability with Prometheus, Loki, Tempo, and Grafana
 - deployment with raw Kubernetes manifests and Helm
 
+## Kubernetes executor, measured on DigitalOcean Kubernetes
+
+The Kubernetes job executor runs each pipeline job as a Kubernetes Job that
+shares a per-run workspace volume. It was measured on a 2-node DOKS cluster
+(2 x `c-4`) under a protocol written before the runs
+([`bench/doks/`](bench/doks/)):
+
+- **No failed pipelines under concurrency.** 184 of 184 pipelines succeeded
+  with 1 to 16 concurrent clients. A measurement found a Job-name race that
+  failed 12 of 22 pipelines at 2 clients. The fix was written test-first and
+  then re-measured.
+- **Stages stay with their data.** Later stages are kept on the node that
+  holds the run's volume. At 8 concurrent pipelines no stage moved nodes
+  (19 of 98 did before), and p90 pipeline time fell from 85.6 s to 43.8 s.
+- **Throughput at 8 concurrent clients** rose from 8.2 to 10.6 successful
+  pipelines per minute.
+- **Start-up cost is known in detail.** A pipeline's first stage starts in about
+  11 s, of which 8 s is the DigitalOcean volume attach. The full breakdown
+  and the remaining limits, such as DigitalOcean API rate limiting at 16
+  clients, are in [`bench/doks/RESULTS.md`](bench/doks/RESULTS.md).
+
 ---
 
 ## Submission Docs
