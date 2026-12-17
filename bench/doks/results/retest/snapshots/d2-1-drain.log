@@ -1,0 +1,17 @@
+node/pipeci-pool-3tdw6x already cordoned
+Warning: ignoring DaemonSet-managed Pods: default/pipeci-bench-jar-loader-wfg8j, default/pipeci-bench-prepull-tqtvp, kube-system/cilium-msqft, kube-system/csi-do-node-c8ksv, kube-system/do-node-agent-8n57s, kube-system/doks-telemetry-config-reloader-k7zjz
+evicting pod default/pipeci-tempo-778767f59c-tksjs
+evicting pod default/pipeci-loki-68685c7597-f4lhg
+evicting pod default/pipeci-otel-collector-79858fcf79-d2hz9
+evicting pod default/pipeci-mongo-77bcdb8f5f-vv4dk
+evicting pod default/pipeci-prometheus-66b6bdfc6-sr9jl
+evicting pod default/pipeci-grafana-5cc974b48c-2qsq6
+evicting pod default/pipeci-cicd-server-5d845cb4f7-c2dr6
+pod/pipeci-mongo-77bcdb8f5f-vv4dk evicted
+pod/pipeci-grafana-5cc974b48c-2qsq6 evicted
+pod/pipeci-loki-68685c7597-f4lhg evicted
+pod/pipeci-cicd-server-5d845cb4f7-c2dr6 evicted
+pod/pipeci-otel-collector-79858fcf79-d2hz9 evicted
+pod/pipeci-prometheus-66b6bdfc6-sr9jl evicted
+pod/pipeci-tempo-778767f59c-tksjs evicted
+node/pipeci-pool-3tdw6x drained

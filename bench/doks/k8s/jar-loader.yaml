@@ -1,0 +1,34 @@
+# One pod per node holding /var/tmp/pipeci-server, so drive.sh can copy a server jar onto every
+# node and the CI/CD server pod can mount it from the host wherever it is scheduled.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: pipeci-bench-jar-loader
+  labels:
+    app: pipeci-bench-jar-loader
+spec:
+  selector:
+    matchLabels:
+      app: pipeci-bench-jar-loader
+  template:
+    metadata:
+      labels:
+        app: pipeci-bench-jar-loader
+    spec:
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: loader
+          image: alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
+          command: ["sh", "-c", "sleep 2147483647"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+          volumeMounts:
+            - name: jar-dir
+              mountPath: /target
+      volumes:
+        - name: jar-dir
+          hostPath:
+            path: /var/tmp/pipeci-server
+            type: DirectoryOrCreate

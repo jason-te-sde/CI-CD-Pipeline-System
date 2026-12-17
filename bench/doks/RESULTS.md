@@ -5,6 +5,11 @@ committed in `27d7bc6` before any cloud run. Amendment 1 (`1deebed`) followed
 the kind dry run. Amendment 2 (`822478b`) was written during the DOKS install,
 before E1.
 
+Three of the problems found here were fixed in PR #2 (merge `2842f38`) and
+re-measured on 2026-12-17 under amendment 3. See
+[Re-test after the fixes](#re-test-after-the-fixes-2026-12-17). The sections
+before it describe the code as first measured.
+
 ## Attribution
 
 PipeCI is a CS7580 (Spring 2026) project built by a team of three developers.
@@ -199,17 +204,21 @@ are in `results/snapshots/install-crash-*.log`.
 Each of these is shown by the data above. None was fixed here, because the
 protocol measures the shipped code.
 
-1. Job names collide across concurrent runs (`currentTimeMillis`). Fix: use
-   `generateName` or add the run id. Also, a failed create must not delete a
-   Job the run does not own.
-2. A run's later stages are not pinned to the node holding its ReadWriteOnce
-   volume. Fix: give each later stage node affinity to the node where the
-   run's volume is attached (the previous stage's node).
-3. Workspace PVC names include only the run number. Fix: include the pipeline
-   name or a unique run id.
+1. **Fixed in PR #2.** Job names collided across concurrent runs
+   (`currentTimeMillis`), and a failed create deleted a Job the run did not
+   own. Jobs now use `generateName`, and only a Job the run created is
+   deleted.
+2. **Fixed in PR #2.** A run's later stages were not pinned to the node
+   holding its ReadWriteOnce volume. Later stages now get a preferred node
+   affinity for the previous stage's node.
+3. **Fixed in PR #2.** Workspace PVC names included only the run number.
+   They now carry the pipeline name, the run number and a server-generated
+   suffix.
 4. Losing the server leaves Jobs, PVCs and volumes behind. Fix: owner references
    or labels plus a reaper on server start-up, and bounded waits in
-   `waitForJob`.
+   `waitForJob`. Since PR #2 there is one more case: if the API server
+   commits a Job create but the response is lost, the executor never learns
+   the generated name, so it cannot delete that Job.
 5. Failure messages lose the cause (eviction is shown as exit code 1). Fix:
    surface the pod's termination reason.
 6. Chart: a configurable pod security context (`fsGroup`) for the
@@ -251,6 +260,128 @@ These did not affect the numbers above, but they matter for reuse.
   "nothing left". Under `set -e`, a submit timeout in E1 or E2 exits before
   the end mark and the cleanup. No wait timed out in this run (`drive.log`).
 - The drain intervals have no script in the repo.
+- From the re-test: `drive.sh install` does not wait for the konnectivity
+  agents before `kubectl cp`/`exec`, so on a brand-new DOKS cluster the first
+  attempt can fail with "No agent available". It was re-run by hand; see
+  `results/retest/observations.md`. Its `kubectl cp`/`exec` calls have no
+  timeout. A failed `rollout status` in the jar overlay exits without a log
+  line. The logged server image ID reads the first pod listed, which during
+  a rollout may be the old one. The image ID itself is unchanged across
+  rollouts here. These were left as run, so the committed driver is the one
+  that produced the data.
+
+## Re-test after the fixes (2026-12-17)
+
+Amendment 3 (`f87d8ef`) set this run up before it started.
+- **Same as the first run:** cluster shape (DOKS `sfo2`, 2 x `c-4`, non-HA)
+  and server image (v0.1.5 digest).
+- **Server jar:** built from fork `main` at `2842f38` (sha256
+  `fecd7377…c9c38e`). It was mounted over the image's `/app/app.jar` on
+  both nodes, and the hash was checked in the running server pod
+  (`results/retest/observations.md`).
+- **Kubernetes:** 1.37.2 again, but a different DigitalOcean patch. The
+  first run used `1.37.2-do.1`. A create with `1.37.2-do.2` (offered the day
+  before) was rejected as an invalid slug, and `1.37.2-do.3` was the 1.37.2
+  version then offered, so the re-test ran `do.3`. Allocatable, the attach
+  limit (15) and the CSI driver (v4.22.0) matched the first run
+  (`results/retest/env.json`).
+- **Timeline:**
+  - Created 04:08:22Z.
+  - First install attempt stopped because the konnectivity agents were not
+    ready yet. It was re-run at 04:14:44Z.
+  - E1 04:16–04:38Z, E2 04:38–05:11Z, D2 05:11–05:18Z.
+  - Cluster deleted at 05:19Z. At 05:22Z the API showed no node Droplets,
+    volumes or load balancers.
+  - About $0.31 at list prices.
+  - The kubeconfig token was revoked afterwards (HTTP 200, then 401 on use).
+
+### E1: unchanged, as expected
+
+Sequential runs had no collisions or node moves before, so the fixes should
+not change them. They did not.
+
+| Interval (ms) | first run p50 / p90 / max | re-test p50 / p90 / max |
+| --- | --- | --- |
+| Pipeline start | 10970 / 11978 / 12481 | 10646 / 12092 / 12984 |
+| PVC provisioning | 1504 / 2176 / 3003 | 1480 / 2452 / 3206 |
+| First job start | 10921 / 11923 / 12421 | 10589 / 12042 / 12908 |
+| of which volume attach | 8115 / 8708 / 8836 | 8050 / 8508 / 8833 |
+| `test` job start | 7897 / 9073 / 10022 | 8122 / 9045 / 9911 |
+| `package` job start | 4283 / 4895 / 4923 | 4516 / 4828 / 4843 |
+| Handoff | 2322 / 2536 / 2578 | 2337 / 2541 / 2589 |
+| Pipeline duration | 40823 / 41271 / 41297 | 40834 / 41259 / 41362 |
+
+All 30 measured runs succeeded in both runs (n = 30 runs, 90 jobs).
+
+### E2: no failures, stages stay on their node
+
+| N | succeeded/min, first run -> re-test | failed in window | stage moved to other node | duration p90 (s) |
+| ---: | --- | --- | --- | --- |
+| 1 | 1.4 -> 1.4 | 0 -> 0 | 0 of 16 -> 0 of 16 | 41.2 -> 41.2 |
+| 2 | 1.6 -> 2.8 | 12 -> 0 | 0 of 20 -> 0 of 32 | 42.3 -> 41.2 |
+| 4 | 5.2 -> 5.6 | 5 -> 0 | 0 of 58 -> 0 of 64 | 41.3 -> 42.2 |
+| 8 | 8.2 -> 10.6 | 4 -> 0 | 19 of 98 -> 0 of 122 | 85.6 -> 43.8 |
+| 16 | 7.0 -> 10.2 | 15 -> 0 | 29 of 102 -> 4 of 134 | 176.0 -> 417.1 |
+
+- **No `409 AlreadyExists` or `404 NotFound` failure at any N.** All 184 runs
+  of the five levels succeeded: 8, 16, 32, 61 and 67.
+- **Completed runs per minute** (the protocol's throughput) went 1.4, 2.8,
+  5.6, 10.6 and 10.2 at N = 1 to 16. They are lower than the first run's at
+  N = 2 and 4 (4.0 and 6.2) only because failed runs ended early and were
+  counted as completed there.
+- **Node pinning.** At N = 8, no stage moved nodes. Duration p90 fell from
+  85.6 s to 43.8 s, and max from 136.5 s to 52.3 s. At N = 16, 4 of 134
+  transitions still moved. The affinity is preferred, not required. During
+  the N = 16 run the scheduler reported nodes at their volume limit in 16
+  distinct `exceed max volume count` events (19 in the first run).
+- **N = 16 has a worse tail in this run.** Successful runs per minute rose
+  from 7.0 to 10.2, and no run failed, but duration p90 went from 176 s to
+  417 s (p95 418 s, max 632 s, so a group of slow runs):
+  - PVC provisioning p90 went from 33.4 s to 313.7 s, and first job start
+    p90 from 47.8 s to 374.2 s.
+  - Distinct `ProvisioningFailed` events with DigitalOcean's `429 Too many
+    requests` rose from 88 to 163.
+  - This is one run per arm, on a different DigitalOcean patch version.
+    The first run's p90 covers 51 successful runs (15 failed runs left
+    out); the re-test's covers 67.
+  - One possible explanation: with no run failing early, all 16 pipelines
+    hold a volume at the same time, which would mean more storage API
+    calls per minute. That is a hypothesis. This run cannot separate it from
+    other API traffic in the account.
+  - The slow part is consistent with DigitalOcean's storage API (PVC
+    provisioning under 429s), not with the executor's own steps.
+
+### D2: the run after the drain gets its own PVC
+
+| | first run (D2-1 / D2-2) | re-test |
+| --- | --- | --- |
+| first eviction -> in-flight request fails | 0.45 s / 0.40 s | 0.44 s |
+| first eviction -> new server pod Ready | 12.7 s / 1.45 s | 10.7 s |
+| left 5 min after the drain | hold Job, its PVC and volume | hold Job, PVC `workspace-doks-drain-1-vjjd9` and its volume |
+| next `linear3` run | run 1; D2-2 failed in 1.4 s (`workspace-run-1` already existed) | run 1 again, PVC `workspace-doks-linear3-1-ddkw4`, succeeded in 42.5 s |
+
+MongoDB lost its state again, and the next run got run number 1 while the
+interrupted `doks-drain` run 1 still held its PVC. That is the D2-2 situation
+that failed before; it now succeeds. As predicted, the cut-off request and the
+orphaned Job, PVC and volume are unchanged, because PR #2 does not address
+them.
+
+### Predictions against outcomes
+
+Each item amendment 3 stated before the run, and what the run showed:
+
+| Amendment 3 expected | Outcome |
+| --- | --- |
+| No `409` / `404` failures at any N | Held: 0 failures in 184 runs |
+| Few or no stage moves at N = 8 and 16 | Held: 0 of 122 at N = 8, 4 of 134 at N = 16 |
+| Successful-run rate equals completed-run rate at N = 2 and 16 | Held: 2.8 = 2.8 and 10.2 = 10.2 per minute |
+| E1 within run-to-run variation | Held: every E1 p50 within 0.4 s of the first run |
+| `linear3` succeeds after D2 | Held: run 1 succeeded with its own PVC |
+| Orphaned Job and PVC after D2 unchanged | Held: both still present 5 min after the drain |
+| DigitalOcean 429s unchanged, following volume churn rather than the executor | **Did not hold:** distinct 429 provisioning events rose from 88 to 163, and the N = 16 tail grew |
+
+Summaries: `results/retest/{e1,e2-n1,e2-n2,e2-n4,e2-n8,e2-n16,d2-1}/summary.json`.
+Hand readings: `results/retest/observations.md`.
 
 ## What these numbers will not support
 

@@ -247,3 +247,52 @@ both nodes were Ready by 08:08:10Z.
   sentence about 7 volumes per Droplet in E2 is superseded.
 - kubectl on the driver machine is v1.35 against a v1.37 server, outside the
   supported skew. It is used only for get, wait, cordon, drain, cp and exec.
+
+## Amendment 3 (2026-12-16, re-test after the executor fixes, before the second cloud run)
+
+PR #2 (merge `2842f38`) changed the Kubernetes executor in three ways:
+
+- Jobs use `generateName`, and a failed create no longer deletes another
+  run's Job.
+- Workspace PVCs are named from the pipeline, the run number and a
+  server-generated suffix.
+- A run's later stages get a preferred node affinity for the node that ran
+  its previous stage.
+
+This amendment defines the re-test that measures the effect of those changes.
+
+- **System under test.** The same server image digest as before (v0.1.5).
+  `server-all.jar` is built from fork `main` at `2842f38` with
+  `./gradlew :server:jar` (sha256 `fecd7377…c9c38e`; a clean rebuild gives
+  the same hash). `drive.sh install` with `SERVER_JAR` copies it to every
+  node, checks the hash on each node, and mounts it read-only over
+  `/app/app.jar`. The JRE, OS and git stay those of the v0.1.5 image. Only
+  the application jar differs.
+- **Install.** `drive.sh install` applies the amendment 2 `fsGroup` patch
+  itself. Nothing else in the chart changes.
+- **Environment.** As in the first run: DOKS `sfo2`, 2 x `c-4`, non-HA.
+  Kubernetes `1.37.2-do.1` if offered, otherwise the closest offered
+  version; the version is recorded either way.
+- **Experiments.**
+  - E1 as before: 2 warm-ups + 30 runs.
+  - E2 as before: N = 1, 2, 4, 8, 16, with W = 5 min.
+  - D2 once. It checks that the `linear3` run after a server-node drain
+    gets its own PVC.
+  - D1 is not repeated, because no change touches that path.
+- **Expected if the fixes work** (stated before measuring):
+  - No `409 AlreadyExists` or `404 NotFound` failures at any N.
+  - At N = 8 and 16, few or no stage transitions to the other node (the
+    first run had 19 of 98 and 29 of 102).
+  - The successful-run rate at N = 2 and N = 16 is no lower than the
+    completed-run rate (no failures).
+  - E1 within run-to-run variation of the first run, because sequential
+    runs had no collisions or node moves.
+  - After D2, the `linear3` run succeeds.
+- **Not expected to change.** The Job and PVC left after D2 (orphan cleanup
+  is not part of PR #2). The DigitalOcean API 429s, which follow volume
+  churn rather than the executor.
+- **Waits, stops, outputs.** Bounded waits as before. Hard stop 2 h after
+  the cluster is created. Spend cap $1 (about $0.5 booked). Results go to
+  `results/retest/` with the same layout. Every reading taken by hand is
+  saved there with its command and output as it happens. RESULTS.md gets a
+  before/after section.

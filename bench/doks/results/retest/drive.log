@@ -1,0 +1,64 @@
+2026-12-17T04:14:09Z install: chart pods go to pipeci-pool-3tdw6x, pipeci-pool-3tdw6y cordoned during install
+2026-12-17T04:14:14Z install: fsGroup set on the observability Deployments (prometheus:65534 loki:10001 tempo:10001 grafana:472)
+2026-12-17T04:14:44Z install: chart pods go to pipeci-pool-3tdw6x, pipeci-pool-3tdw6y cordoned during install
+2026-12-17T04:14:49Z install: fsGroup set on the observability Deployments (prometheus:65534 loki:10001 tempo:10001 grafana:472)
+2026-12-17T04:14:53Z install: server jar on pipeci-pool-3tdw6y, sha256 fecd73774faaf5ca3b32ef4adb220b6aaeda68df542806de74879b70c2c9c38e
+2026-12-17T04:15:09Z install: server jar on pipeci-pool-3tdw6x, sha256 fecd73774faaf5ca3b32ef4adb220b6aaeda68df542806de74879b70c2c9c38e
+2026-12-17T04:15:10Z install: server pod runs server-all-2842f38.jar with sha256 fecd73774faaf5ca3b32ef4adb220b6aaeda68df542806de74879b70c2c9c38e
+2026-12-17T04:15:56Z install: server image ID docker.io/jasonte/cs7580fteam@sha256:541774e776c6e82f2d086feaf56d4db08b38a4f09d4ab568aaa79d78d3c7d942
+2026-12-17T04:16:03Z harness ready on pipeci-pool-3tdw6x
+NAME                                     READY   STATUS    RESTARTS      AGE    IP             NODE                 NOMINATED NODE   READINESS GATES
+pipeci-bench                             1/1     Running   0             6s     10.121.0.204   pipeci-pool-3tdw6x   <none>           <none>
+pipeci-bench-jar-loader-8npt8            1/1     Running   0             109s   10.121.0.90    pipeci-pool-3tdw6y   <none>           <none>
+pipeci-bench-jar-loader-wfg8j            1/1     Running   0             107s   10.121.0.241   pipeci-pool-3tdw6x   <none>           <none>
+pipeci-bench-prepull-rhchs               1/1     Running   0             8s     10.121.0.100   pipeci-pool-3tdw6y   <none>           <none>
+pipeci-bench-prepull-tqtvp               1/1     Running   0             8s     10.121.0.193   pipeci-pool-3tdw6x   <none>           <none>
+pipeci-cicd-server-5d845cb4f7-c2dr6      1/1     Running   0             54s    10.121.0.221   pipeci-pool-3tdw6x   <none>           <none>
+pipeci-grafana-5cc974b48c-2qsq6          1/1     Running   0             110s   10.121.0.211   pipeci-pool-3tdw6x   <none>           <none>
+pipeci-loki-68685c7597-f4lhg             1/1     Running   0             111s   10.121.0.162   pipeci-pool-3tdw6x   <none>           <none>
+pipeci-mongo-77bcdb8f5f-vv4dk            1/1     Running   0             111s   10.121.0.253   pipeci-pool-3tdw6x   <none>           <none>
+pipeci-otel-collector-79858fcf79-d2hz9   1/1     Running   0             111s   10.121.0.214   pipeci-pool-3tdw6x   <none>           <none>
+pipeci-prometheus-66b6bdfc6-sr9jl        1/1     Running   1 (28s ago)   111s   10.121.0.140   pipeci-pool-3tdw6x   <none>           <none>
+pipeci-tempo-778767f59c-tksjs            1/1     Running   0             110s   10.121.0.147   pipeci-pool-3tdw6x   <none>           <none>
+2026-12-17T04:16:06Z clean e1-before: nothing left over
+2026-12-17T04:16:07Z submit e1 started (linear3.yaml --workers 1 --count 32 --timeout 900 --drain-timeout 2700)
+2026-12-17T04:37:54Z submit e1 finished: 32 requests
+2026-12-17T04:37:55Z clean e1-after: nothing left over
+2026-12-17T04:37:56Z clean e2-n1-before: nothing left over
+2026-12-17T04:37:57Z submit e2-n1 started (linear3.yaml --workers 1 --duration 300 --timeout 900 --drain-timeout 600)
+2026-12-17T04:43:23Z submit e2-n1 finished: 8 requests
+2026-12-17T04:43:24Z clean e2-n1-after: nothing left over
+2026-12-17T04:43:25Z clean e2-n2-before: nothing left over
+2026-12-17T04:43:26Z submit e2-n2 started (linear3.yaml --workers 2 --duration 300 --timeout 900 --drain-timeout 600)
+2026-12-17T04:48:49Z submit e2-n2 finished: 16 requests
+2026-12-17T04:48:50Z clean e2-n2-after: nothing left over
+2026-12-17T04:48:50Z clean e2-n4-before: nothing left over
+2026-12-17T04:48:52Z submit e2-n4 started (linear3.yaml --workers 4 --duration 300 --timeout 900 --drain-timeout 600)
+2026-12-17T04:54:28Z submit e2-n4 finished: 32 requests
+2026-12-17T04:54:29Z clean e2-n4-after: nothing left over
+2026-12-17T04:54:29Z clean e2-n8-before: nothing left over
+2026-12-17T04:54:30Z submit e2-n8 started (linear3.yaml --workers 8 --duration 300 --timeout 900 --drain-timeout 600)
+2026-12-17T05:00:04Z submit e2-n8 finished: 61 requests
+2026-12-17T05:00:05Z clean e2-n8-after: nothing left over
+2026-12-17T05:00:05Z clean e2-n16-before: nothing left over
+2026-12-17T05:00:06Z submit e2-n16 started (linear3.yaml --workers 16 --duration 300 --timeout 900 --drain-timeout 600)
+2026-12-17T05:11:27Z submit e2-n16 finished: 67 requests
+2026-12-17T05:11:28Z clean e2-n16-after: nothing left over
+2026-12-17T05:11:30Z collected harness data into raw/pre-d
+2026-12-17T05:11:32Z collected harness data into raw/before-move-to-pipeci-pool-3tdw6y-051131
+2026-12-17T05:11:43Z harness ready on pipeci-pool-3tdw6y
+2026-12-17T05:11:43Z d2-1: server on pipeci-pool-3tdw6x, drain target pipeci-pool-3tdw6x, job pod and harness on pipeci-pool-3tdw6y
+2026-12-17T05:11:44Z collected harness data into raw/before-d2-1
+2026-12-17T05:11:44Z clean d2-1-before: nothing left over
+2026-12-17T05:11:46Z submit d2-1 started (drain.yaml --workers 1 --count 1 --timeout 900 --drain-timeout 900)
+2026-12-17T05:12:00Z d2-1: hold pod on pipeci-pool-3tdw6y
+2026-12-17T05:12:10Z d2-1: draining pipeci-pool-3tdw6x
+2026-12-17T05:12:14Z d2-1: drain returned
+2026-12-17T05:12:23Z d2-1: new server pod ready
+2026-12-17T05:12:24Z submit d2-1 finished: 1 requests
+2026-12-17T05:17:11Z snapshot d2-1-after5m: 1 cicd Jobs, 1 workspace PVCs
+2026-12-17T05:17:12Z submit d2-1-after started (linear3.yaml --workers 1 --count 1 --timeout 900 --drain-timeout 900)
+2026-12-17T05:17:55Z submit d2-1-after finished: 1 requests
+2026-12-17T05:17:57Z clean d2-1-after: leftover job.batch/cicd-job-hold-bw7fx persistentvolumeclaim/workspace-doks-drain-1-vjjd9
+2026-12-17T05:18:12Z clean d2-1-after: done
+2026-12-17T05:18:13Z collected harness data into raw/final
