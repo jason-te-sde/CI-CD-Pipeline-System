@@ -260,6 +260,15 @@ These did not affect the numbers above, but they matter for reuse.
   "nothing left". Under `set -e`, a submit timeout in E1 or E2 exits before
   the end mark and the cleanup. No wait timed out in this run (`drive.log`).
 - The drain intervals have no script in the repo.
+- From the re-test: `drive.sh install` does not wait for the konnectivity
+  agents before `kubectl cp`/`exec`, so on a brand-new DOKS cluster the first
+  attempt can fail with "No agent available". It was re-run by hand; see
+  `results/retest/observations.md`. Its `kubectl cp`/`exec` calls have no
+  timeout. A failed `rollout status` in the jar overlay exits without a log
+  line. The logged server image ID reads the first pod listed, which during
+  a rollout may be the old one. The image ID itself is unchanged across
+  rollouts here. These were left as run, so the committed driver is the one
+  that produced the data.
 
 ## Re-test after the fixes (2026-12-17)
 
@@ -270,8 +279,10 @@ Amendment 3 (`f87d8ef`) set this run up before it started.
   `fecd7377…c9c38e`). It was mounted over the image's `/app/app.jar` on
   both nodes, and the hash was checked in the running server pod
   (`results/retest/observations.md`).
-- **Kubernetes:** 1.37.2 again. DigitalOcean had withdrawn `1.37.2-do.1`
-  and `do.2`, so the cluster ran `1.37.2-do.3`. Allocatable, the attach
+- **Kubernetes:** 1.37.2 again, but a different DigitalOcean patch. The
+  first run used `1.37.2-do.1`. A create with `1.37.2-do.2` (offered the day
+  before) was rejected as an invalid slug, and `1.37.2-do.3` was the 1.37.2
+  version then offered, so the re-test ran `do.3`. Allocatable, the attach
   limit (15) and the CSI driver (v4.22.0) matched the first run
   (`results/retest/env.json`).
 - **Timeline:**
@@ -320,21 +331,25 @@ All 30 measured runs succeeded in both runs (n = 30 runs, 90 jobs).
   counted as completed there.
 - **Node pinning.** At N = 8, no stage moved nodes. Duration p90 fell from
   85.6 s to 43.8 s, and max from 136.5 s to 52.3 s. At N = 16, 4 of 134
-  transitions still moved. The affinity is preferred, not required, and in
-  that window the scheduler reported nodes at their volume limit 16 times
-  (`exceed max volume count`).
-- **N = 16 has a worse tail.** Successful runs per minute rose from 7.0 to
-  10.2, and no run failed, but duration p90 went from 176 s to 417 s
-  (max 632 s):
+  transitions still moved. The affinity is preferred, not required. During
+  the N = 16 run the scheduler reported nodes at their volume limit in 16
+  distinct `exceed max volume count` events (19 in the first run).
+- **N = 16 has a worse tail in this run.** Successful runs per minute rose
+  from 7.0 to 10.2, and no run failed, but duration p90 went from 176 s to
+  417 s (p95 418 s, max 632 s, so a group of slow runs):
   - PVC provisioning p90 went from 33.4 s to 313.7 s, and first job start
     p90 from 47.8 s to 374.2 s.
-  - `ProvisioningFailed` warnings with DigitalOcean's `429 Too many
+  - Distinct `ProvisioningFailed` events with DigitalOcean's `429 Too many
     requests` rose from 88 to 163.
-  - With no run failing early, all 16 pipelines hold a volume at the same
-    time, which probably means more storage API calls per minute. This run
-    cannot separate that effect from other API traffic in the account.
-  - At N = 16 the limit is now DigitalOcean's storage API, not the
-    executor.
+  - This is one run per arm, on a different DigitalOcean patch version.
+    The first run's p90 covers 51 successful runs (15 failed runs left
+    out); the re-test's covers 67.
+  - One possible explanation: with no run failing early, all 16 pipelines
+    hold a volume at the same time, which would mean more storage API
+    calls per minute. That is a hypothesis. This run cannot separate it from
+    other API traffic in the account.
+  - The slow part is consistent with DigitalOcean's storage API (PVC
+    provisioning under 429s), not with the executor's own steps.
 
 ### D2: the run after the drain gets its own PVC
 
@@ -350,6 +365,20 @@ interrupted `doks-drain` run 1 still held its PVC. That is the D2-2 situation
 that failed before; it now succeeds. As predicted, the cut-off request and the
 orphaned Job, PVC and volume are unchanged, because PR #2 does not address
 them.
+
+### Predictions against outcomes
+
+Each item amendment 3 stated before the run, and what the run showed:
+
+| Amendment 3 expected | Outcome |
+| --- | --- |
+| No `409` / `404` failures at any N | Held: 0 failures in 184 runs |
+| Few or no stage moves at N = 8 and 16 | Held: 0 of 122 at N = 8, 4 of 134 at N = 16 |
+| Successful-run rate equals completed-run rate at N = 2 and 16 | Held: 2.8 = 2.8 and 10.2 = 10.2 per minute |
+| E1 within run-to-run variation | Held: every E1 p50 within 0.4 s of the first run |
+| `linear3` succeeds after D2 | Held: run 1 succeeded with its own PVC |
+| Orphaned Job and PVC after D2 unchanged | Held: both still present 5 min after the drain |
+| DigitalOcean 429s unchanged, following volume churn rather than the executor | **Did not hold:** distinct 429 provisioning events rose from 88 to 163, and the N = 16 tail grew |
 
 Summaries: `results/retest/{e1,e2-n1,e2-n2,e2-n4,e2-n8,e2-n16,d2-1}/summary.json`.
 Hand readings: `results/retest/observations.md`.

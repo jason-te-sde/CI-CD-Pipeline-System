@@ -18,18 +18,21 @@ shares a per-run workspace volume. It was measured on a 2-node DOKS cluster
 ([`bench/doks/`](bench/doks/)):
 
 - **No failed pipelines under concurrency.** 184 of 184 pipelines succeeded
-  with 1 to 16 concurrent clients. A measurement found a Job-name race that
-  failed 12 of 22 pipelines at 2 clients. The fix was written test-first and
-  then re-measured.
-- **Stages stay with their data.** Later stages are kept on the node that
-  holds the run's volume. At 8 concurrent pipelines no stage moved nodes
-  (19 of 98 did before), and p90 pipeline time fell from 85.6 s to 43.8 s.
+  with 1 to 16 concurrent clients. An earlier measurement found a Job-name
+  race that failed 12 of 22 pipelines at 2 clients. It was fixed with tests
+  in PR #2 and then re-measured.
+- **Stages stay with their data.** Later stages prefer the node that holds
+  the run's volume (preferred, not required). At 8 concurrent pipelines no
+  stage moved nodes (19 of 98 did before), and p90 pipeline time fell from
+  85.6 s to 43.8 s. At 16, 4 of 134 still moved.
 - **Throughput at 8 concurrent clients** rose from 8.2 to 10.6 successful
   pipelines per minute.
 - **Start-up cost is known in detail.** A pipeline's first stage starts in about
   11 s, of which 8 s is the DigitalOcean volume attach. The full breakdown
-  and the remaining limits, such as DigitalOcean API rate limiting at 16
-  clients, are in [`bench/doks/RESULTS.md`](bench/doks/RESULTS.md).
+  and the remaining limits are in
+  [`bench/doks/RESULTS.md`](bench/doks/RESULTS.md). One example: at 16
+  clients the p90 pipeline time grew from 176 s to 417 s, with DigitalOcean
+  storage API rate limiting during PVC provisioning.
 
 ---
 
