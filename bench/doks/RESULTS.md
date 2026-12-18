@@ -34,7 +34,7 @@ to be there.
 | Experiments | E1 08:19:38–08:41:27Z, E2 08:41:36–09:12:57Z, D1 09:13:11–09:19:30Z, D2 09:19:46–09:31:57Z |
 | Deleted | PVs gone 09:32:40Z; cluster deleted ~09:32:50Z; node Droplets gone by 09:35:10Z |
 | Verified | 09:35:10Z through the DigitalOcean API: no cluster, no Droplets from the pool, no volumes, no load balancers |
-| Spend | about $0.40, estimated from list prices: c-4 at $0.125/h, 2 nodes for ~1.55 h; the control plane is free; volumes under $0.01 |
+| Spend | about $0.40 for the nodes, estimated from list prices: c-4 at $0.125/h, 2 nodes for ~1.55 h; the control plane is free. This leaves out the persistent volumes: the re-test's invoice showed that each volume is billed at least $0.01 however briefly it exists, so this run cost more than the estimate |
 | Incidents | DigitalOcean's status page listed no incident on 2026-12-13 (checked after the run) |
 
 The teardown times, API listings and price basis are recorded in
@@ -292,7 +292,11 @@ Amendment 3 (`f87d8ef`) set this run up before it started.
   - E1 04:16–04:38Z, E2 04:38–05:11Z, D2 05:11–05:18Z.
   - Cluster deleted at 05:19Z. At 05:22Z the API showed no node Droplets,
     volumes or load balancers.
-  - About $0.31 at list prices.
+  - About $2.46 on the invoice: about $0.27 for the cluster and about $2.19
+    for the ~219 short-lived 1 GB persistent volumes the suite created, each
+    billed at least $0.01. An earlier estimate of $0.31 counted node hours
+    only. Deleted volumes no longer show in the API listings, so only the
+    invoice shows this charge.
   - The kubeconfig token was revoked afterwards (HTTP 200, then 401 on use).
 
 ### E1: unchanged, as expected
